@@ -662,7 +662,7 @@ function nextStep(){
   return {k:'Prêt pour le jour J',t:'Examen blanc',s:'Le déroulé complet, comme le jour de l\'examen.',d:'15 min',fn:()=>go(scrExam)};
 }
 function scrHome(app){
-  page(app,{eyebrow:'Oral de réception hôtelière',title:`Bonjour${S.pres&&S.pres.prenom?' '+S.pres.prenom:''}`});
+  page(app,{eyebrow:'Oral de réception hôtelière',title:`Bonjour ${S.pres&&S.pres.prenom?S.pres.prenom:'Abdo'}`});
   const ns=nextStep();
   const hero=h(`<div class="hero"><div class="eyebrow">${esc(ns.k)}</div><h2>${esc(ns.t)}</h2><p>${esc(ns.s)}</p><div class="hm">${I('clock')}${ns.d}</div></div>`);
   hero.appendChild(button(`Commencer ${I('arrow')}`,'light',ns.fn)); app.appendChild(hero);
@@ -815,7 +815,7 @@ function scrSecours(app){
 /* ---------- présentation ---------- */
 function scrPresForm(app){
   page(app,{title:'Votre présentation',lead:'Renseignez ces informations. L\'application rédige une présentation claire, que vous pourrez ensuite répéter.'});
-  const p=S.pres||{prenom:'',nom:'',age:'',ecole:'',formation:'réceptionniste en hôtellerie',stage:'',qual:['calme','poli','ponctuel'],lang:['arabe','français'],why:["j'aime accueillir les gens"],projet:"travailler à la réception d'un grand hôtel"};
+  const p=S.pres||{prenom:'Abdo',nom:'',age:'',ecole:'',formation:'réceptionniste en hôtellerie',stage:'',qual:['calme','poli','ponctuel'],lang:['arabe','français'],why:["j'aime accueillir les gens"],projet:"travailler à la réception d'un grand hôtel"};
   const c=h('<div class="card"></div>'); app.appendChild(c);
   const inp=(k,l,ph='')=>`<label class="f" for="f_${k}">${l}</label><input class="f" id="f_${k}" value="${esc(p[k]||'')}" placeholder="${esc(ph)}" autocomplete="off">`;
   const pk=(k,l,arr)=>`<label class="f">${l}</label><div class="pick" data-k="${k}">${arr.map(x=>`<button type="button" class="${(p[k]||[]).includes(x)?'on':''}" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
