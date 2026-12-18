@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fafbfc">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Mon oral de réception</title>
+<style>
+:root{--bg:#f2f4f6;--ink:#1d2329;--mut:#66707a;--line:#dde1e5;--go:#0f7c6c;--ok:#2e9d57;--okbg:#dcf1e3;--lo:#e4e7ea;--hi:#fbe0c6;--hiink:#b45a00;--blue:#2563d9;--fs:20px}
+*{box-sizing:border-box}
+html{font-size:var(--fs)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Verdana,sans-serif;line-height:1.55;-webkit-tap-highlight-color:transparent}
+button{font:inherit}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:.5rem;padding:calc(.55rem + env(safe-area-inset-top)) .9rem .55rem;background:#fafbfc;border-bottom:1px solid var(--line)}
+.top .t{font-weight:700;font-size:.9rem;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:.35rem .75rem;cursor:pointer;font-size:.85rem;color:var(--ink)}
+main{max-width:760px;margin:0 auto;padding:1.1rem 1rem calc(6.5rem + env(safe-area-inset-bottom))}
+main>*{animation:fadein .18s ease-out}
+@keyframes fadein{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+h1{font-size:1.45rem;margin:.2rem 0 .2rem}
+h2{font-size:1.15rem;margin:.2rem 0 .6rem}
+.sub{color:var(--mut);margin:0 0 1.2rem}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:1.1rem 1.25rem;margin:0 0 1rem}
+.kick{font-size:.68rem;font-weight:700;letter-spacing:.13em;color:var(--mut);text-transform:uppercase;margin:0 0 .45rem}
+.btn{border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:12px;padding:.55rem 1rem;cursor:pointer;font-size:.92rem;line-height:1.3}
+.btn:hover{border-color:#b8bfc6}
+.btn.main{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.go{background:var(--go);color:#fff;border-color:var(--go);font-size:1.05rem;padding:.75rem 1.4rem}
+.btn.stop{background:#fff;color:var(--ink);border:3px solid var(--ink);font-size:1.05rem;padding:.7rem 1.4rem}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,.tb:focus-visible,.tile:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:.55rem;align-items:center}
+.row.end{justify-content:flex-end}
+.mt{margin-top:.9rem}
+.mut{color:var(--mut)}
+.q{font-size:1.2rem;font-weight:700;margin:.1rem 0 .6rem}
+.line{font-size:1.3rem;line-height:1.65;margin:.2rem 0 .8rem}
+.gap{color:var(--blue);letter-spacing:.06em;font-weight:700}
+.helps{margin:0 0 .5rem}
+.helps .row{margin-bottom:.4rem}
+.small{font-size:.85rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:.9rem}
+.tile{display:block;text-align:left;width:100%;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:1rem 1.1rem;cursor:pointer;color:var(--ink)}
+.tile:hover{border-color:#b8bfc6}
+.tile .ic{font-size:1.6rem}
+.tile b{display:block;font-size:1.02rem;margin:.25rem 0 .2rem}
+.tile span{color:var(--mut);font-size:.82rem}
+.tile .dots{margin-top:.4rem;font-size:.8rem;color:var(--ok);font-weight:700}
+.hint{background:#eef6ff;border:1px solid #cfe0f7;border-radius:14px;padding:.8rem 1rem;margin:0 0 1rem}
+ol.m{margin:.2rem 0 0;padding-left:1.4rem}
+ol.m li{margin:.2rem 0}
+/* meter */
+.meter{margin:.6rem 0 .3rem}
+.mbar{position:relative;height:40px;border-radius:20px;overflow:hidden;background:var(--lo)}
+.mz{position:absolute;top:0;bottom:0}
+.mz.ok{background:var(--okbg);border-left:3px solid var(--ok);border-right:3px solid var(--ok)}
+.mz.hi{background:var(--hi)}
+.needle{position:absolute;top:0;bottom:0;width:7px;border-radius:4px;background:var(--ink);transition:left .08s linear}
+.mlab{position:relative;height:1.3em;font-size:.72rem;color:var(--mut)}
+.mlab span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.mmsg{font-size:1.35rem;font-weight:700;text-align:center;min-height:1.7em;margin-top:.2rem}
+.mmsg.okc{color:var(--ok)} .mmsg.warn{color:var(--hiink)} .mmsg.mut{color:var(--mut)}
+.recdot{display:inline-block;width:.7em;height:.7em;border-radius:50%;background:#d23c3c;margin-right:.4em;vertical-align:middle}
+/* feedback */
+.fb{border-left:5px solid var(--ok);background:#f6fbf8;border-radius:10px;padding:.7rem .9rem;margin:.6rem 0}
+.fb.soft{border-color:#9aa3ab;background:#f6f7f8}
+.fb p{margin:.1rem 0 .4rem}
+.statbar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:.3rem 0 .2rem;background:var(--lo)}
+.statbar i{display:block;height:100%}
+.leg{font-size:.72rem;color:var(--mut)}
+.chip{display:inline-block;padding:.12rem .6rem;border-radius:999px;border:1px solid var(--line);margin:.15rem .15rem .15rem 0;font-size:.85rem;background:#fff}
+.chip.yes{background:var(--okbg);border-color:#9fd3b0}
+.chip.sel{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.chip{cursor:pointer;font-size:.9rem;padding:.3rem .8rem}
+/* chat */
+.bubble{max-width:88%;padding:.65rem 1rem;border-radius:16px;margin:.55rem 0;font-size:1.08rem}
+.bubble.c{background:#fff;border:1px solid var(--line)}
+.bubble.r{background:#e4effc;margin-left:auto}
+.bubble.j{background:#fff;border:1px solid var(--line)}
+.who{font-size:.64rem;font-weight:700;color:var(--mut);letter-spacing:.12em}
+/* levels */
+.lv{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:.6rem}
+.lv button{text-align:left;padding:.7rem .9rem;border-radius:14px;border:1.5px solid var(--line);background:#fff;cursor:pointer}
+.lv button b{display:block}
+.lv button span{font-size:.78rem;color:var(--mut)}
+.lv button.done b::after{content:"  ✓";color:var(--ok)}
+/* forms */
+label.f{display:block;font-size:.8rem;font-weight:700;color:var(--mut);margin:.7rem 0 .25rem}
+input.f{font:inherit;width:100%;padding:.55rem .7rem;border:1.5px solid var(--line);border-radius:10px;background:#fff}
+canvas.pitch{display:block;width:100%;height:150px;background:#fafbfc;border:1px solid var(--line);border-radius:12px;margin:.6rem 0}
+/* pause */
+.overlay{position:fixed;inset:0;background:rgba(242,244,246,.985);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4rem;z-index:50;padding:1rem;text-align:center}
+.breath{width:190px;height:190px;border-radius:50%;background:#cfe6dd;animation:br 10s ease-in-out infinite}
+@keyframes br{0%,100%{transform:scale(.55)}50%{transform:scale(1)}}
+.btxt{font-size:1.5rem;font-weight:700;min-height:1.6em}
+
+/* app shell */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;background:#fff;border-top:1px solid var(--line);padding:.3rem .3rem calc(.3rem + env(safe-area-inset-bottom))}
+.tabs button{flex:1;max-width:150px;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:.1rem;font-size:.66rem;color:var(--mut);padding:.35rem 0;border-radius:12px;cursor:pointer}
+.tabs button .ti{font-size:1.35rem;line-height:1.1}
+.tabs button.on{color:var(--ink);font-weight:700;background:#eef1f4}
+.hero{background:linear-gradient(135deg,#0f7c6c,#17a084);color:#fff;border-radius:22px;padding:1.2rem 1.3rem;margin:0 0 1rem}
+.hero .kick{color:#cdeee6}
+.hero h2{color:#fff;font-size:1.35rem;margin:.1rem 0 .3rem}
+.hero p{margin:0 0 1rem;color:#e6f6f2}
+.hero .btn{background:#fff;color:#0f7c6c;border-color:#fff;font-weight:700;font-size:1.05rem;padding:.8rem 1.5rem;border-radius:14px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin:0 0 .4rem}
+.stat{background:#fff;border:1px solid var(--line);border-radius:18px;padding:.8rem 1rem}
+.stat b{font-size:1.45rem;display:block;line-height:1.2}
+.stat span{font-size:.75rem;color:var(--mut)}
+.pbar{height:8px;border-radius:4px;background:var(--lo);margin-top:.45rem;overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--ok);border-radius:4px}
+.list{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;margin:0 0 1rem}
+.li{display:flex;align-items:center;gap:.85rem;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:.85rem 1rem;cursor:pointer;color:var(--ink);min-height:4.2rem}
+.li:last-child{border-bottom:0}
+.li:active{background:#f4f6f8}
+.li .ico{flex:0 0 2.7rem;height:2.7rem;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;background:var(--icbg,#eef1f4)}
+.li .tx{flex:1;min-width:0}
+.li .tx b{display:block;font-size:1rem;line-height:1.35}
+.li .tx span{display:block;font-size:.8rem;color:var(--mut);line-height:1.4}
+.li .chev{color:#b0b7be;font-size:1.5rem;line-height:1}
+.li .badge{font-size:.72rem;color:var(--ok);font-weight:700;white-space:nowrap}
+.sect{font-size:.7rem;font-weight:700;letter-spacing:.13em;color:var(--mut);text-transform:uppercase;margin:1.3rem .3rem .5rem}
+.btn,.tb,.li,.tabs button{touch-action:manipulation;user-select:none;-webkit-user-select:none}
+@media (max-width:560px){
+  .acts .btn.go,.acts .btn.stop{flex:1 1 100%;padding:1rem;font-size:1.12rem;border-radius:16px}
+  .fbk .row .btn.main{flex:1 1 100%;padding:.95rem;border-radius:16px}
+  .helps .btn{flex:1 1 auto}
+  h1{font-size:1.3rem}
+  .card{border-radius:18px}
+  .tb{padding:.4rem .6rem}
+}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){.breath{animation:none}.needle{transition:none}}
+@media (max-width:560px){html{--fs:18px}.card{padding:.9rem}.top .t{font-size:.8rem}}
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="tb hidden" id="back" aria-label="Retour">←</button>
+  <button class="tb hidden" id="homeBtn" aria-label="Accueil">⌂</button>
+  <div class="t" id="crumb">Mon oral de réception</div>
+  <button class="tb" id="pauseBtn">🌿 Pause</button>
+  <button class="tb" id="setBtn" aria-label="Réglages">⚙︎</button>
+</header>
+<main id="app"></main>
+<nav class="tabs" id="tabs" aria-label="Menu">
+  <button data-t="home"><span class="ti" aria-hidden="true">🏠</span>Accueil</button>
+  <button data-t="voix"><span class="ti" aria-hidden="true">🎚</span>Ma voix</button>
+  <button data-t="scen"><span class="ti" aria-hidden="true">🛎</span>Scènes</button>
+  <button data-t="jury"><span class="ti" aria-hidden="true">🎤</span>Jury</button>
+  <button data-t="exam"><span class="ti" aria-hidden="true">📝</span>Examen</button>
+</nav>
+<div class="overlay hidden" id="pause" role="dialog" aria-label="Pause">
+  <div class="breath" aria-hidden="true"></div>
+  <div class="btxt" id="btxt">Inspire…</div>
+  <p class="mut" style="max-width:26em;margin:0">Tout va bien. On respire doucement. On reprend quand tu veux.</p>
+  <button class="btn go" id="unpause">Je suis prêt</button>
+</div>
+<script>
+'use strict';
+/* =================== STATE =================== */
+const KEY='oral-recep-v1';
+const S=Object.assign({zone:null,floor:-60,shift:0,rate:.92,recog:false,vC:'',vR:'',vJ:'',pres:null,done:{}},JSON.parse(localStorage.getItem(KEY)||'{}'));
+const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function h(html){const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstElementChild;}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+let RUN=0, PAUSED=false, CUR_TAKE=null;
+const unpaused=async()=>{while(PAUSED) await wait(200);};
+const joinFr=a=>a.length<=1?a.join(''):a.slice(0,-1).join(', ')+' et '+a[a.length-1];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+
+/* =================== VOIX (synthèse) =================== */
+let VOICES=[];
+function loadVoices(){try{VOICES=speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang));}catch(e){}}
+if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices;}
+function voiceFor(who){
+  const pref={c:S.vC,r:S.vR,j:S.vJ}[who];
+  const v=VOICES.find(x=>x.name===pref); if(v) return v;
+  const fr=VOICES.filter(x=>/fr[-_]FR/i.test(x.lang)); const L=fr.length?fr:VOICES;
+  if(!L.length) return null;
+  return L[({r:0,c:1,j:2}[who]||0)%L.length];
+}
+const ttsText=t=>t.replace(/…/g,'.').replace(/(\d) (\d{3})/g,'$1$2');
+async function say(text,who='r'){
+  if(!('speechSynthesis' in window)||!text) return;
+  const run=RUN;
+  for(let tries=0;tries<3;tries++){
+    await unpaused(); if(run!==RUN) return;
+    const again=await new Promise(res=>{
+      speechSynthesis.cancel();
+      const u=new SpeechSynthesisUtterance(ttsText(text)); u.lang='fr-FR';
+      const v=voiceFor(who); if(v) u.voice=v;
+      u.rate=S.rate; u.pitch=who==='c'?0.9:1;
+      let done=false;
+      const fin=r=>{if(done)return;done=true;clearTimeout(tm);clearInterval(pv);res(r);};
+      u.onend=()=>fin(false); u.onerror=()=>fin(false);
+      const tm=setTimeout(()=>fin(false),2500+text.length*95/S.rate);
+      const pv=setInterval(()=>{if(PAUSED||run!==RUN){speechSynthesis.cancel();fin(PAUSED&&run===RUN);}},150);
+      speechSynthesis.speak(u);
+    });
+    if(!again) return;
+  }
+}
+
+/* =================== MICRO =================== */
+const AU={stream:null,ctx:null,an:null,buf:null,
+  async init(){
+    if(this.stream) {if(this.ctx.state==='suspended') await this.ctx.resume(); return true;}
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) return false;
+    try{this.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}});}
+    catch(e){return false;}
+    this.ctx=new (window.AudioContext||window.webkitAudioContext)();
+    const src=this.ctx.createMediaStreamSource(this.stream);
+    this.an=this.ctx.createAnalyser(); this.an.fftSize=2048; src.connect(this.an);
+    this.buf=new Float32Array(this.an.fftSize);
+    if(this.ctx.state==='suspended') await this.ctx.resume();
+    return true;
+  },
+  level(){this.an.getFloatTimeDomainData(this.buf);let s=0;for(let i=0;i<this.buf.length;i++)s+=this.buf[i]*this.buf[i];return 10*Math.log10(s/this.buf.length+1e-12);}
+};
+function zone(){
+  const lo=(S.zone?S.zone.lo:-40)+S.shift, hi=(S.zone?S.zone.hi:-24)+S.shift;
+  const thr=S.zone?Math.max(S.floor+9,lo-16):-55;
+  return {lo,hi,thr};
+}
+function detectPitch(buf,sr){
+  const N=Math.min(1024,buf.length); let r1=0,r2=N-1;
+  for(let i=0;i<N/2;i++) if(Math.abs(buf[i])<.2){r1=i;break;}
+  for(let i=1;i<N/2;i++) if(Math.abs(buf[N-i])<.2){r2=N-i;break;}
+  const b=buf.subarray(r1,r2), n=b.length, maxLag=Math.min(n-1,Math.floor(sr/60)), c=new Float32Array(maxLag+1);
+  for(let i=0;i<=maxLag;i++){let s=0;for(let j=0;j<n-i;j++)s+=b[j]*b[j+i];c[i]=s;}
+  let d=0; while(d<maxLag&&c[d]>c[d+1]) d++;
+  let mv=-1,mp=-1; for(let i=d;i<=maxLag;i++) if(c[i]>mv){mv=c[i];mp=i;}
+  if(mp<=0||mp>=maxLag) return -1;
+  let T0=mp; const x1=c[mp-1],x2=c[mp],x3=c[mp+1],a=(x1+x3-2*x2)/2,bb=(x3-x1)/2; if(a) T0=mp-bb/(2*a);
+  const f=sr/T0; return (f>65&&f<420)?f:-1;
+}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+async function startTake(onFrame,opt={}){
+  if(CUR_TAKE) await stopTake(CUR_TAKE);
+  if(!await AU.init()) return null;
+  const t={chunks:[],st:{speech:0,ok:0,lo:0,hi:0,total:0},tr:'',sm:-90,pitches:[],levels:[],t0:performance.now(),active:true};
+  if(opt.rec!==false){try{t.mr=new MediaRecorder(AU.stream);t.mr.ondataavailable=e=>{if(e.data.size)t.chunks.push(e.data);};t.mr.start();}catch(e){t.mr=null;}}
+  if(opt.recog!==false&&S.recog&&SR){
+    try{const r=new SR();r.lang='fr-FR';r.continuous=true;r.interimResults=false;
+      r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++) if(e.results[i].isFinal) t.tr+=' '+e.results[i][0].transcript;};
+      r.onerror=e=>{t.recErr=e.error;}; r.start(); t.rec=r;}catch(e){}
+  }
+  let n=0;
+  const loop=()=>{
+    if(!t.active) return;
+    const L=AU.level(), z=zone();
+    t.sm = L>t.sm ? .5*t.sm+.5*L : .85*t.sm+.15*L;
+    const sp=L>z.thr; t.st.total++;
+    if(sp){t.st.speech++; if(t.sm<z.lo)t.st.lo++; else if(t.sm>z.hi)t.st.hi++; else t.st.ok++;}
+    if(opt.levels) t.levels.push(L);
+    if(opt.pitch&&(n++%2===0)&&sp){const f=detectPitch(AU.buf,AU.ctx.sampleRate); if(f>0) t.pitches.push([performance.now()-t.t0,f]);}
+    if(onFrame) onFrame(t.sm,sp,t,L);
+    t.raf=requestAnimationFrame(loop);
+  };
+  loop(); CUR_TAKE=t; return t;
+}
+async function stopTake(t){
+  if(!t) return t;
+  t.active=false; cancelAnimationFrame(t.raf);
+  const p1=new Promise(r=>{
+    if(t.mr&&t.mr.state!=='inactive'){t.mr.onstop=()=>{try{t.url=URL.createObjectURL(new Blob(t.chunks,{type:t.mr.mimeType||'audio/webm'}));}catch(e){} r();}; try{t.mr.stop();}catch(e){r();}}
+    else r();
+  });
+  const p2=new Promise(r=>{if(t.rec){t.rec.onend=()=>r();try{t.rec.stop();}catch(e){r();}setTimeout(r,1600);}else r();});
+  await Promise.all([p1,p2]);
+  if(CUR_TAKE===t) CUR_TAKE=null;
+  return t;
+}
+let PLAYER=null;
+function playUrl(u){if(PLAYER){PLAYER.pause();} if(u){PLAYER=new Audio(u);PLAYER.play().catch(()=>{});}}
+
+/* =================== WIDGETS =================== */
+const pos=db=>Math.max(0,Math.min(100,(db+70)/65*100));
+function makeMeter(){
+  const z=zone(), a=pos(z.lo), b=pos(z.hi);
+  const m=h(`<div class="meter"><div class="mbar"><div class="mz ok" style="left:${a}%;width:${b-a}%"></div><div class="mz hi" style="left:${b}%;right:0"></div><div class="needle" style="left:0"></div></div>
+    <div class="mlab"><span style="left:${a/2}%">trop bas</span><span style="left:${(a+b)/2}%">bien</span><span style="left:${(b+100)/2}%">trop fort</span></div><div class="mmsg mut">…</div></div>`);
+  const nd=$('.needle',m), msg=$('.mmsg',m); let cur='…',cand='…',since=0;
+  m.update=(sm,sp)=>{
+    nd.style.left=`calc(${pos(sm)}% - 3px)`;
+    const st=!sp?'…':sm<z.lo?'Plus fort ↑':sm>z.hi?'Plus doux ↓':'Bien ✓';
+    const now=performance.now(); if(st!==cand){cand=st;since=now;}
+    if(cand!==cur&&now-since>(cand==='…'?600:250)){cur=cand;msg.textContent=cur;msg.className='mmsg '+(cur==='Bien ✓'?'okc':cur==='…'?'mut':'warn');}
+  };
+  return m;
+}
+const pct=(st,k)=>st.speech?Math.round(100*st[k]/st.speech):0;
+function fbText(st){
+  if(!st||st.speech<15) return {cls:'soft',t:"Je n'ai presque rien entendu. Ce n'est pas grave : rapproche-toi un peu et réessaie."};
+  const ok=pct(st,'ok'),lo=pct(st,'lo'),hi=pct(st,'hi');
+  if(ok>=70) return {t:`<b>Bravo !</b> Ta voix était dans la bonne zone ${ok} % du temps.`};
+  if(lo>=hi) return {t:`<b>Tu as parlé, bravo.</b> Ta voix était un peu basse (${lo} % du temps). Imagine que le client est à 2 mètres.`};
+  return {t:`<b>Tu as parlé, bravo.</b> Ta voix était un peu forte (${hi} % du temps). Pense : voix calme de réception.`};
+}
+function statBar(st){
+  return `<div class="statbar"><i style="width:${pct(st,'lo')}%;background:#b9c0c7"></i><i style="width:${pct(st,'ok')}%;background:var(--ok)"></i><i style="width:${pct(st,'hi')}%;background:#f0a560"></i></div>
+  <div class="leg">gris : trop bas · vert : bien · orange : trop fort</div>`;
+}
+const NUMW={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10};
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)\b/g,w=>NUMW[w]).replace(/[^a-z0-9]/g,'');
+function maskHTML(t,keys){
+  let s=esc(t); const marks=[];
+  [...keys].map((k,i)=>[k,i]).sort((x,y)=>y[0].length-x[0].length).forEach(([k,i])=>{
+    const ek=esc(k), idx=s.indexOf(ek); if(idx<0) return;
+    const m=k.split(/(\s+)/).map(w=>/\s/.test(w)||w.length<=1?w:w[0]+'_'.repeat(Math.max(2,w.length-1))).join('');
+    s=s.slice(0,idx)+`\u0001${i}\u0002`+s.slice(idx+ek.length); marks[i]=`<span class="gap">${esc(m)}</span>`;
+  });
+  return s.replace(/\u0001(\d+)\u0002/g,(_,i)=>marks[i]);
+}
+const btn=(label,cls,fn)=>{const b=h(`<button class="btn ${cls||''}">${label}</button>`);b.onclick=fn;return b;};
+
+/* Un exercice de parole : texte (ou pas) → je parle → retour */
+function practice(host,o){
+  const box=h('<div class="card prac"></div>'); host.appendChild(box);
+  const keys=(o.keys||[]).filter(Boolean); let shown=o.mode==='full';
+  box.innerHTML=`${o.kick?`<div class="kick">${esc(o.kick)}</div>`:''}${o.q?`<p class="q">${esc(o.q)}</p>`:''}<div class="line"></div><div class="helps"><div class="row"></div><div class="hx"></div></div><div class="row acts"></div><div class="live hidden"></div><div class="fbk"></div>`;
+  const line=$('.line',box), hrow=$('.helps .row',box), hx=$('.hx',box), acts=$('.acts',box), live=$('.live',box), fbk=$('.fbk',box);
+  const paint=()=>{line.innerHTML=o.mode==='free'?'<span class="mut">Réponds avec tes mots.</span>':shown?esc(o.text):o.mode==='mask'?maskHTML(o.text,keys):'<span class="mut">À toi de dire la phrase.</span>';};
+  paint();
+  if(o.clientLine) hrow.appendChild(btn(o.clientWho==='j'?'🔊 Réécouter la question':'🔊 Réécouter le client','small',()=>say(o.clientLine,o.clientWho||'c')));
+  if(o.mode==='hidden'&&keys.length) hrow.appendChild(btn('💡 Idées','small',e=>{e.target.disabled=true;hx.insertAdjacentHTML('beforeend',`<p class="small mut" style="margin:.2rem 0">Les mots importants :</p><div>${keys.map(k=>`<span class="chip">${esc(k)}</span>`).join('')}</div>`);}));
+  if(o.mode==='hidden'||o.mode==='mask') hrow.appendChild(btn('👁 Voir la phrase','small',e=>{e.target.disabled=true;shown=true;paint();}));
+  if(o.text&&o.mode!=='free') hrow.appendChild(btn('🔊 Écouter la phrase','small',()=>say(o.text,'r')));
+  if(o.mode==='free'&&o.model) hrow.appendChild(btn('💡 Exemple de réponse','small',e=>{e.target.disabled=true;modelShown=true;const d=h(`<div class="hint" style="margin:.4rem 0"><div class="kick">Exemple</div><div>${esc(o.model)}</div></div>`);d.appendChild(btn('🔊 Écouter','small mt',()=>say(o.model,'r')));hx.appendChild(d);}));
+  if(!hrow.children.length) $('.helps',box).classList.add('hidden');
+  let last=null, modelShown=false;
+  const main=btn('🎙 Je parle','go',begin); acts.appendChild(main);
+  async function begin(){
+    fbk.innerHTML=''; if('speechSynthesis' in window) speechSynthesis.cancel();
+    const meter=makeMeter(); live.innerHTML='<div class="small mut"><span class="recdot"></span>Je t\'écoute…</div>'; live.appendChild(meter); live.classList.remove('hidden');
+    main.disabled=true;
+    const t=await startTake((sm,sp)=>meter.update(sm,sp));
+    main.disabled=false;
+    if(!t){
+      live.innerHTML='<div class="fb soft"><p>Le micro ne marche pas. Clique sur l\'icône du micro ou du cadenas dans la barre d\'adresse, puis choisis « Autoriser ».</p></div>';
+      main.textContent='✓ J\'ai dit la phrase'; main.onclick=()=>finish(null); return;
+    }
+    main.textContent='■ J\'ai fini'; main.className='btn stop';
+    main.onclick=async()=>{main.disabled=true;await stopTake(t);main.disabled=false;live.classList.add('hidden');finish(t);};
+    main.focus();
+  }
+  function finish(t){
+    last=t?t.st:null;
+    const f=t?fbText(t.st):{cls:'soft',t:'Bien. On continue.'};
+    let x=`<div class="fb ${f.cls||''}"><p>${f.t}</p>${t&&t.st.speech>=15?statBar(t.st):''}`;
+    if(t&&S.recog&&SR){
+      const tr=t.tr.trim();
+      if(!tr) x+=`<p class="small mut">Je n'ai pas pu lire les mots${t.recErr==='network'?' (pas d\'internet)':''}.</p>`;
+      else if(keys.length){const nt=norm(tr);const hit=keys.filter(k=>nt.includes(norm(k)));x+=`<p class="small" style="margin:.5rem 0 .2rem">Mots importants entendus : <b>${hit.length} / ${keys.length}</b></p><div>${keys.map(k=>`<span class="chip ${nt.includes(norm(k))?'yes':''}">${nt.includes(norm(k))?'✓ ':''}${esc(k)}</span>`).join('')}</div>`;}
+      else x+=`<p class="small" style="margin:.5rem 0 .2rem">J'ai entendu : « ${esc(tr)} »</p>`;
+    }
+    x+='</div>';
+    if(o.mode!=='free'&&o.mode!=='full'&&o.text) x+=`<div class="kick mt">La phrase</div><p class="line" style="margin-top:0">${esc(o.text)}</p>`;
+    if(o.mode==='free'&&o.model&&!modelShown) x+=`<div class="hint"><div class="kick">Exemple de réponse</div>${esc(o.model)}</div>`;
+    fbk.innerHTML=x;
+    const r=h('<div class="row"></div>'); fbk.appendChild(r);
+    if(t&&t.url) r.appendChild(btn('▶ Me réécouter','',()=>playUrl(t.url)));
+    if(o.text&&o.mode!=='free') r.appendChild(btn('🔊 Le modèle','',()=>say(o.text,'r')));
+    main.textContent='↺ Recommencer'; main.className='btn'; main.onclick=begin;
+    if(o.onNext){const nx=btn(o.nextLabel||'Suivant →','main',()=>{playUrl(null);o.onNext(last);});r.appendChild(nx);nx.focus();}
+  }
+  box.scrollIntoView({block:'nearest',behavior:'smooth'});
+  return box;
+}
+const prac=(host,o)=>new Promise(res=>practice(host,{...o,onNext:res}));
+function avgOk(list){const v=list.filter(s=>s&&s.speech>=15).map(s=>pct(s,'ok'));return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null;}
+const bubble=(w,t)=>h(`<div class="bubble ${w}"><div class="who">${w==='c'?'CLIENT':w==='j'?'JURY':'RÉCEPTION (TOI)'}</div>${esc(t)}</div>`);
+
+/* =================== CONTENU =================== */
+const SCEN=[
+ {id:'checkin',icon:'🛎',title:"L'arrivée d'un client",sub:'Check-in avec réservation',
+  method:["Sourire et regarder le client.","Saluer : « Bonjour, bienvenue ».","Demander le nom.","Vérifier la réservation.","Demander une pièce d'identité.","Donner la clé : chambre, étage, ascenseur.","Souhaiter un bon séjour."],
+  lines:[['c',"Bonjour."],
+   ['r',"Bonjour monsieur, bienvenue à l'hôtel Atlas. Comment puis-je vous aider ?",['Bonjour','bienvenue','vous aider']],
+   ['c',"J'ai une réservation."],
+   ['r',"Très bien. À quel nom, s'il vous plaît ?",['quel nom',"s'il vous plaît"]],
+   ['c',"Au nom de Martin."],
+   ['r',"Merci, monsieur Martin. Je vérifie… Oui, une chambre double pour deux nuits. C'est bien ça ?",['vérifie','chambre double','deux nuits']],
+   ['c',"Oui, c'est ça."],
+   ['r',"Puis-je avoir votre passeport ou votre carte d'identité, s'il vous plaît ?",['passeport',"carte d'identité"]],
+   ['c',"Voilà."],
+   ['r',"Merci. Voici votre clé. C'est la chambre 204, au deuxième étage. L'ascenseur est à droite.",['clé','chambre 204','deuxième étage','ascenseur']],
+   ['c',"Et le petit-déjeuner ?"],
+   ['r',"Le petit-déjeuner est servi de 7 heures à 10 heures, au restaurant.",['petit-déjeuner','7 heures','10 heures','restaurant']],
+   ['c',"Merci beaucoup."],
+   ['r',"Je vous en prie. Je vous souhaite un bon séjour.",['Je vous en prie','bon séjour']]]},
+ {id:'walkin',icon:'🚪',title:'Un client sans réservation',sub:'Il veut une chambre pour ce soir',
+  method:["Saluer.","Demander : combien de personnes ?","Demander : combien de nuits ?","Dire « un instant, je vérifie ».","Proposer une chambre et dire le prix.","Demander une pièce d'identité."],
+  lines:[['c',"Bonsoir. Vous avez une chambre pour ce soir ?"],
+   ['r',"Bonsoir madame, bienvenue. Pour combien de personnes ?",['Bonsoir','bienvenue','combien de personnes']],
+   ['c',"Pour deux personnes."],
+   ['r',"Et pour combien de nuits ?",['combien de nuits']],
+   ['c',"Trois nuits."],
+   ['r',"Un instant, s'il vous plaît, je vérifie les disponibilités.",['Un instant','disponibilités']],
+   ['c',"D'accord."],
+   ['r',"J'ai une chambre double avec vue sur le jardin. C'est 800 dirhams la nuit, petit-déjeuner compris.",['chambre double','800 dirhams','petit-déjeuner compris']],
+   ['c',"Très bien, je la prends."],
+   ['r',"Parfait. Puis-je avoir une pièce d'identité, s'il vous plaît ?",["pièce d'identité"]],
+   ['c',"Vous acceptez la carte bancaire ?"],
+   ['r',"Oui, bien sûr. Vous pouvez payer par carte ou en espèces.",['bien sûr','par carte','en espèces']]]},
+ {id:'checkout',icon:'🧾',title:'Le départ du client',sub:'Check-out et facture',
+  method:["Saluer.","Demander le numéro de chambre.","Demander pour le minibar.","Donner la facture et le prix.","Encaisser.","Remercier : « Bon voyage, à bientôt »."],
+  lines:[['c',"Bonjour, je voudrais quitter la chambre."],
+   ['r',"Bonjour monsieur. Bien sûr. Quel est votre numéro de chambre ?",['Bien sûr','numéro de chambre']],
+   ['c',"La chambre 312."],
+   ['r',"Merci. Avez-vous pris quelque chose au minibar ?",['minibar']],
+   ['c',"Oui, deux bouteilles d'eau."],
+   ['r',"Très bien. Voici votre facture : deux nuits et le minibar. Cela fait 1 640 dirhams.",['facture','1 640 dirhams']],
+   ['c',"Je paie par carte."],
+   ['r',"Voici le terminal. Vous pouvez taper votre code.",['terminal','code']],
+   ['c',"C'est fait."],
+   ['r',"Merci, le paiement est accepté. Voulez-vous un taxi pour l'aéroport ?",['paiement','taxi']],
+   ['c',"Non merci, ça va."],
+   ['r',"Merci pour votre séjour. Bon voyage et à bientôt !",['Merci','séjour','Bon voyage','à bientôt']]]},
+ {id:'plainte',icon:'😟',title:'Un client mécontent',sub:'La climatisation ne marche pas',
+  method:["Écouter sans couper.","S'excuser : « Je suis vraiment désolé ».","Proposer une solution.","Remercier pour la patience.","Garder une voix calme et douce, même si le client parle fort."],
+  lines:[['c',"Bonsoir. Il y a un problème ! La climatisation ne marche pas dans ma chambre !"],
+   ['r',"Bonsoir madame. Je suis vraiment désolé pour ce problème.",['vraiment désolé']],
+   ['c',"Il fait très chaud. Je ne peux pas dormir !"],
+   ['r',"Je comprends tout à fait. Quel est votre numéro de chambre ?",['Je comprends','numéro de chambre']],
+   ['c',"La 105."],
+   ['r',"J'appelle tout de suite le technicien. Il arrive dans dix minutes.",['tout de suite','technicien','dix minutes']],
+   ['c',"Et s'il ne peut pas réparer ?"],
+   ['r',"Dans ce cas, je vous propose une autre chambre, sans supplément.",['autre chambre','sans supplément']],
+   ['c',"Bon, d'accord."],
+   ['r',"Merci pour votre patience, madame. Encore désolé pour la gêne.",['Merci','patience','désolé']]]},
+ {id:'infos',icon:'ℹ️',title:'Les questions des clients',sub:'Wifi, restaurant, taxi, piscine',
+  method:["Écouter la question jusqu'au bout.","Répondre court et clair : l'heure, le lieu.","Si je ne sais pas : « Un instant, je me renseigne ».","Finir par « N'hésitez pas si vous avez besoin »."],
+  lines:[['c',"Bonjour. C'est quoi, le code du wifi ?"],
+   ['r',"Bonjour. Le réseau s'appelle Hôtel Atlas, et le mot de passe est sur votre carte de chambre.",['réseau','mot de passe','carte de chambre']],
+   ['c',"Le restaurant est ouvert le soir ?"],
+   ['r',"Oui, le restaurant est ouvert de 19 heures à 23 heures.",['restaurant','19 heures','23 heures']],
+   ['c',"Vous pouvez m'appeler un taxi ?"],
+   ['r',"Bien sûr. Pour quelle heure ?",['Bien sûr','quelle heure']],
+   ['c',"Pour demain, à 8 heures."],
+   ['r',"C'est noté : un taxi demain à 8 heures, devant l'hôtel.",["C'est noté",'taxi','8 heures']],
+   ['c',"Il y a une piscine ?"],
+   ['r',"Oui, la piscine est au rez-de-chaussée. Elle est ouverte de 9 heures à 19 heures.",['piscine','rez-de-chaussée','9 heures']],
+   ['c',"Merci, vous êtes gentil."],
+   ['r',"Avec plaisir. N'hésitez pas si vous avez besoin de quelque chose.",['Avec plaisir',"N'hésitez pas"]]]},
+ {id:'tel',icon:'📞',title:'Une réservation au téléphone',sub:'Dates, personnes, nom, confirmation',
+  method:["Décrocher : « Hôtel Atlas, bonjour ».","Parler un peu plus lentement qu'en face.","Demander : dates, personnes, nom.","Faire épeler le nom.","Répéter les informations importantes.","Remercier pour l'appel."],
+  lines:[['c',"Allô, bonjour. Je voudrais réserver une chambre."],
+   ['r',"Hôtel Atlas, bonjour. Je vous écoute. Pour quelles dates ?",['Hôtel Atlas','bonjour','quelles dates']],
+   ['c',"Du 12 au 15 mars."],
+   ['r',"Du 12 au 15 mars, donc trois nuits. Pour combien de personnes ?",['trois nuits','combien de personnes']],
+   ['c',"Une personne."],
+   ['r',"J'ai une chambre simple à 600 dirhams la nuit. Cela vous convient ?",['chambre simple','600 dirhams','vous convient']],
+   ['c',"Oui, très bien."],
+   ['r',"À quel nom, s'il vous plaît ? Pouvez-vous l'épeler ?",['quel nom','épeler']],
+   ['c',"Dupont. D, U, P, O, N, T."],
+   ['r',"Merci, madame Dupont. Je répète : une chambre simple, du 12 au 15 mars. Je vous envoie la confirmation par e-mail.",['Je répète','chambre simple','confirmation']],
+   ['c',"Parfait, merci."],
+   ['r',"Merci de votre appel. Au revoir et à bientôt.",['Merci de votre appel','Au revoir']]]},
+ {id:'cle',icon:'🔑',title:'Une carte de chambre perdue',sub:'Sécurité et nouvelle carte',
+  method:["Rassurer : « Pas de problème ».","Pour la sécurité : demander une pièce d'identité.","Vérifier le numéro de chambre.","Donner la nouvelle carte."],
+  lines:[['c',"Bonjour, j'ai perdu ma carte de chambre."],
+   ['r',"Bonjour monsieur. Pas de problème, je vais vous en faire une nouvelle.",['Pas de problème','nouvelle']],
+   ['c',"Merci."],
+   ['r',"Pour votre sécurité, puis-je voir une pièce d'identité ?",['sécurité',"pièce d'identité"]],
+   ['c',"Voilà mon passeport."],
+   ['r',"Merci. Vous êtes bien dans la chambre 410 ?",['chambre 410']],
+   ['c',"Oui, c'est ça."],
+   ['r',"Voici votre nouvelle carte. L'ancienne ne marche plus.",['nouvelle carte','ne marche plus']],
+   ['c',"Super, merci."],
+   ['r',"Je vous en prie. Bonne journée !",['Je vous en prie','Bonne journée']]]}
+];
+const LEVELS=[null,{b:"1. J'écoute",s:'Tout le dialogue'},{b:'2. Je lis',s:'Je lis mes phrases'},{b:'3. Mots cachés',s:'Je trouve les mots'},{b:'4. Jeu de rôle',s:'Sans texte'}];
+
+const QUAL=["calme","poli","ponctuel","souriant","organisé","patient","sérieux","curieux"];
+const LANG=["arabe","français","anglais","espagnol","amazigh"];
+const WHY=["j'aime accueillir les gens","j'aime aider les autres","j'aime parler plusieurs langues","j'aime le tourisme"];
+function presLines(p){
+  const L=[["Bonjour madame, bonjour monsieur.",[]]];
+  L.push([`Je m'appelle ${p.prenom}${p.nom?' '+p.nom:''}${p.age?`, j'ai ${p.age} ans`:''}.`,[p.prenom,p.age?p.age+' ans':''].filter(Boolean)]);
+  if(p.ecole) L.push([`Je suis en formation de ${p.formation||'réceptionniste'} à ${p.ecole}.`,[p.formation||'réceptionniste',p.ecole]]);
+  if(p.stage) L.push([`J'ai fait mon stage à ${p.stage}. J'ai accueilli les clients et j'ai répondu au téléphone.`,[p.stage,'accueilli','téléphone']]);
+  if(p.why&&p.why.length) L.push([`J'ai choisi ce métier parce que ${joinFr(p.why)}.`,p.why.map(w=>w.replace(/^j'aime /,''))]);
+  if(p.qual&&p.qual.length) L.push([`Je suis ${joinFr(p.qual)}.`,p.qual]);
+  if(p.lang&&p.lang.length) L.push([`Je parle ${joinFr(p.lang)}.`,p.lang]);
+  if(p.projet) L.push([`Plus tard, je voudrais ${p.projet}.`,[p.projet]]);
+  L.push(["Merci de m'avoir écouté.",[]]);
+  return L;
+}
+const presText=p=>p?presLines(p).slice(1,-1).map(x=>x[0]).join(' '):"Je m'appelle …, j'ai … ans. Je suis en formation de réceptionniste. J'ai choisi ce métier parce que j'aime accueillir les gens. Je suis calme et ponctuel. Je parle arabe et français.";
+
+const JURY=[
+ {q:"Présentez-vous.",tip:"Nom, âge, formation, stage, pourquoi ce métier, qualités.",a:p=>presText(p)},
+ {q:"Pourquoi voulez-vous être réceptionniste ?",tip:"Ce que j'aime + un exemple.",a:()=>"J'aime accueillir les gens et les aider. J'aime aussi parler plusieurs langues. À la réception, chaque jour est différent."},
+ {q:"Quelles sont les qualités d'un bon réceptionniste ?",tip:"Trois qualités, puis le calme.",a:()=>"Un bon réceptionniste est souriant, poli et patient. Il est organisé et ponctuel. Et il reste calme quand il y a un problème."},
+ {q:"Quelle est votre plus grande qualité ?",tip:"Une qualité + un exemple vrai.",a:p=>`Je suis ${p&&p.qual&&p.qual.length?p.qual[0]:'calme'}. Par exemple, pendant mon stage, j'arrivais toujours à l'heure et je gardais mon calme avec les clients.`},
+ {q:"Quel est votre défaut ?",tip:"Un vrai défaut + ce que je fais pour progresser.",a:()=>"Je suis parfois un peu timide. Mais je travaille dessus : je m'entraîne à parler avec les clients, et ça va de mieux en mieux."},
+ {q:"Parlez-moi de votre stage.",tip:"Où + ce que j'ai fait + ce que j'ai appris.",a:p=>`J'ai fait mon stage à ${p&&p.stage?p.stage:"l'hôtel …"}. J'ai fait des check-in et des check-out, j'ai répondu au téléphone et j'ai aidé les clients. J'ai beaucoup appris.`},
+ {q:"Que faites-vous avec un client mécontent ?",tip:"Écouter, s'excuser, solution, remercier.",a:()=>"D'abord, je l'écoute sans le couper. Ensuite, je m'excuse. Puis je propose une solution. À la fin, je le remercie pour sa patience."},
+ {q:"Qu'est-ce qu'un check-in ?",tip:"C'est… + ce que je fais.",a:()=>"C'est l'arrivée du client à l'hôtel. Je vérifie sa réservation et sa pièce d'identité, puis je lui donne la clé de sa chambre."},
+ {q:"Et un check-out ?",tip:"C'est… + ce que je fais.",a:()=>"C'est le départ du client. Je prépare la facture, le client paie, et je récupère la clé."},
+ {q:"Quelles langues parlez-vous ?",tip:"Les langues + le niveau.",a:p=>`Je parle ${p&&p.lang&&p.lang.length?joinFr(p.lang):'arabe et français'}. Je continue à apprendre l'anglais pour les clients étrangers.`},
+ {q:"Pouvez-vous travailler le soir ou le week-end ?",tip:"Oui + je comprends pourquoi.",a:()=>"Oui. Dans l'hôtellerie, on travaille aussi le soir et le week-end. Je suis prêt."},
+ {q:"Que faites-vous si vous ne connaissez pas la réponse ?",tip:"Je ne mens pas, je me renseigne.",a:()=>"Je dis au client : un instant, s'il vous plaît, je me renseigne. Puis je demande à mon responsable. Je ne donne jamais une fausse information."},
+ {q:"Pourquoi devrions-nous vous choisir ?",tip:"Deux qualités + ma motivation.",a:()=>"Parce que je suis sérieux et ponctuel, et j'aime aider les clients. Et je continue d'apprendre chaque jour."},
+ {q:"Où vous voyez-vous dans cinq ans ?",tip:"Un projet simple.",a:p=>`Dans cinq ans, je voudrais ${p&&p.projet?p.projet:"être chef de réception dans un grand hôtel"}.`},
+ {q:"Avez-vous des questions ?",tip:"Une question polie, ou merci.",a:()=>"Oui, merci. Quand aurai-je la réponse ? … Merci de m'avoir écouté."}
+];
+const SECOURS=[
+ ["Pardon, pouvez-vous répéter, s'il vous plaît ?","Quand je n'ai pas entendu ou pas compris."],
+ ["Un instant, s'il vous plaît, je vérifie.","Quand j'ai besoin de temps."],
+ ["Je me renseigne et je reviens vers vous.","Quand je ne connais pas la réponse."],
+ ["Si je comprends bien, vous voulez changer de chambre ?","Pour vérifier que j'ai compris : je répète avec mes mots."],
+ ["Excusez-moi, je reprends.","Quand je me trompe : je recommence la phrase."],
+ ["Je réfléchis une seconde.","Avec le jury, quand je bloque. C'est permis !"]
+];
+const MELO=[["Vous avez une réservation.",'d'],["Vous avez une réservation ?",'u'],["C'est pour deux nuits.",'d'],["C'est pour deux nuits ?",'u'],["Le petit-déjeuner est compris.",'d'],["Le petit-déjeuner est compris ?",'u']];
+
+/* =================== NAVIGATION =================== */
+const STACK=[]; let CURRENT=null;
+function cleanup(){
+  RUN++; if('speechSynthesis' in window) speechSynthesis.cancel(); playUrl(null);
+  if(CUR_TAKE){const t=CUR_TAKE;t.active=false;cancelAnimationFrame(t.raf);try{t.mr&&t.mr.state!=='inactive'&&t.mr.stop();}catch(e){}try{t.rec&&t.rec.abort();}catch(e){}CUR_TAKE=null;}
+}
+const TABS={home:()=>home,voix:()=>scrVoix,scen:()=>scrScenList,jury:()=>scrJuryList,exam:()=>scrExam};
+let ROOT='home';
+function go(fn,arg,push=true){
+  cleanup(); if(push&&CURRENT&&CURRENT[0]!==fn) STACK.push(CURRENT);
+  const tk=Object.keys(TABS).find(k=>TABS[k]()===fn); if(tk){STACK.length=0;ROOT=tk;}
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===ROOT));
+  CURRENT=[fn,arg]; const app=$('#app'); app.innerHTML=''; window.scrollTo(0,0);
+  fn(app,arg); $('#back').classList.toggle('hidden',!STACK.length);
+}
+function back(){const p=STACK.pop(); if(p) go(p[0],p[1],false);}
+const setTitle=t=>{$('#crumb').textContent=t; document.title=t==='Mon oral de réception'?t:t+' – Oral';};
+const ICBG={'🎚':'#e6f0fd','🛟':'#fdeee2','🙋':'#efe8fb','🛎':'#e2f4ee','🎤':'#fbe8ee','📝':'#fff2cf','⚙︎':'#eef1f4','📊':'#e2f4ee','🌉':'#efe8fb','🎵':'#e6f0fd','⏸':'#fdeee2','🧑‍🏫':'#eef1f4','🚪':'#fdeee2','🧾':'#fff2cf','😟':'#fbe8ee','ℹ️':'#e6f0fd','📞':'#efe8fb','🔑':'#fff2cf'};
+const tile=(ic,t,s,fn,badge='')=>{const b=h(`<button class="li"><span class="ico" style="--icbg:${ICBG[ic]||'#eef1f4'}" aria-hidden="true">${ic}</span><span class="tx"><b>${esc(t)}</b><span>${esc(s)}</span></span>${badge?`<span class="badge">${badge}</span>`:''}<span class="chev" aria-hidden="true">›</span></button>`);b.onclick=fn;return b;};
+const head=(app,t,sub)=>{setTitle(t);app.appendChild(h(`<div><h1>${esc(t)}</h1>${sub?`<p class="sub">${esc(sub)}</p>`:''}</div>`));};
+
+/* =================== ÉCRANS =================== */
+let AUTO_LEVEL=0;
+function nextStep(){
+  if(!S.zone) return {k:'Pour commencer',t:'Régler ma voix',s:'On cherche ta bonne force de voix. 1 minute.',fn:()=>{go(scrVoix);go(scrCalib);}};
+  if(!S.pres) return {k:'Étape suivante',t:'Préparer ma présentation',s:'Quelques réponses, et ta présentation est prête.',fn:()=>go(scrPresForm)};
+  const sc=SCEN.find(x=>(S.done[x.id]||0)<4);
+  if(sc){const n=(S.done[sc.id]||0)+1;return {k:'Ta prochaine scène',t:sc.title,s:`Niveau ${n} · ${LEVELS[n].s}.`,fn:()=>{go(scrScenList);AUTO_LEVEL=n;go(scrScen,sc);}};}
+  return {k:'Prêt pour le jour J',t:'Examen blanc',s:'Comme le jour de l\'examen, du début à la fin.',fn:()=>go(scrExam)};
+}
+function home(app){
+  setTitle('Mon oral de réception');
+  const name=S.pres&&S.pres.prenom?' '+S.pres.prenom:'';
+  app.appendChild(h(`<div><h1>Bonjour${esc(name)} 👋</h1><p class="sub">On s'entraîne un peu chaque jour. Une chose à la fois.</p></div>`));
+  const ns=nextStep();
+  const hero=h(`<div class="hero"><div class="kick">${esc(ns.k)}</div><h2>${esc(ns.t)}</h2><p>${esc(ns.s)}</p></div>`);
+  hero.appendChild(btn('Commencer →','',ns.fn)); app.appendChild(hero);
+  const nd=SCEN.filter(x=>(S.done[x.id]||0)>=4).length, lv=SCEN.reduce((a,x)=>a+(S.done[x.id]||0),0);
+  app.appendChild(h(`<div class="stats"><div class="stat"><b>${nd} / ${SCEN.length}</b><span>scènes en jeu de rôle</span><div class="pbar"><i style="width:${Math.round(100*lv/(SCEN.length*4))}%"></i></div></div>
+    <div class="stat"><b>${S.exams||0}</b><span>examen${(S.exams||0)>1?'s':''} blanc${(S.exams||0)>1?'s':''} fait${(S.exams||0)>1?'s':''}</span><div class="pbar"><i style="width:${Math.min(100,(S.exams||0)*34)}%"></i></div></div></div>`));
+  app.appendChild(h('<div class="sect">Tout le programme</div>'));
+  const g=h('<div class="list"></div>'); app.appendChild(g);
+  g.appendChild(tile('🎚','Ma voix','Ni trop bas, ni trop fort. Ma vraie voix.',()=>go(scrVoix),S.zone?'réglée ✓':''));
+  g.appendChild(tile('🙋','Me présenter','Je prépare ma présentation et je la dis.',()=>go(S.pres?scrPres:scrPresForm),S.pres?'prête ✓':''));
+  g.appendChild(tile('🛎','Les situations',`${SCEN.length} scènes de réception, 4 niveaux.`,()=>go(scrScenList)));
+  g.appendChild(tile('🎤','Questions du jury',`${JURY.length} questions avec des exemples.`,()=>go(scrJuryList)));
+  g.appendChild(tile('📝','Examen blanc','Comme le jour J.',()=>go(scrExam)));
+  g.appendChild(tile('🛟','Phrases de secours','Quand je bloque ou je ne comprends pas.',()=>go(scrSecours)));
+  const g2=h('<div class="list"></div>'); app.appendChild(g2);
+  g2.appendChild(tile('🧑‍🏫','Pour le coach','Conseils pour l\'accompagner.',()=>go(scrCoach)));
+  g2.appendChild(tile('⚙︎','Réglages','Voix, vitesse, recommencer.',()=>go(scrSettings)));
+}
+
+function scrVoix(app){
+  head(app,'Ma voix','Ma voix de réception : calme, claire, assez forte. Et c\'est ma voix à moi.');
+  const g=h('<div class="list"></div>'); app.appendChild(g);
+  g.appendChild(tile('⚙︎','1. Régler ma zone',S.zone?'Déjà réglée ✓ (tu peux refaire).':'À faire en premier, avec le coach.',()=>go(scrCalib)));
+  g.appendChild(tile('📊','2. Trop bas, bien, trop fort','Je sens la différence.',()=>go(scrTrois)));
+  g.appendChild(tile('🌉','3. Ma vraie voix','De la voix de personnage à ma voix de réception.',()=>go(scrPont)));
+  g.appendChild(tile('🎵','4. La mélodie','La voix monte pour une question, descend pour finir.',()=>go(scrMelo)));
+  g.appendChild(tile('⏸','5. Les pauses','Je respire entre les morceaux de phrase.',()=>go(scrPauses)));
+}
+
+function scrCalib(app){
+  head(app,'Régler ma zone','On cherche la bonne force de voix pour toi. À faire dans une pièce calme, toujours à la même distance : le téléphone à environ 30 cm de la bouche.');
+  const c1=h(`<div class="card"><div class="kick">Étape 1 · le silence</div><p>Ne parle pas pendant 3 secondes. On écoute le bruit de la pièce.</p><div class="row"></div><div class="o"></div></div>`); app.appendChild(c1);
+  const c2=h(`<div class="card"><div class="kick">Étape 2 · ma voix de réception</div><p>Dis cette phrase avec ta voix de réception : calme, claire, comme pour un client devant toi.</p><p class="line">Bonjour, bienvenue à l'hôtel Atlas. Comment puis-je vous aider ?</p><div class="row"></div><div class="live"></div><div class="o"></div></div>`); app.appendChild(c2);
+  const c3=h(`<div class="card ${S.zone?'':'hidden'}"><div class="kick">Étape 3 · vérifier</div><p>Parle librement et regarde le trait. Le coach peut décaler la zone.</p><div class="row r1"></div><div class="live"></div><p class="small mut mt">Pour l'examen, le jury est plus loin : tu peux monter la zone d'un cran.</p><div class="row r2"></div><p class="small mut z"></p></div>`); app.appendChild(c3);
+  $('.row',c1).appendChild(btn('Commencer','main',async e=>{
+    e.target.disabled=true; const o=$('.o',c1); o.innerHTML='<p class="mut">… silence …</p>';
+    const t=await startTake(null,{rec:false,recog:false,levels:true});
+    if(!t){o.innerHTML='<div class="fb soft"><p>Le micro ne marche pas. Autorise le micro dans la barre d\'adresse.</p></div>';e.target.disabled=false;return;}
+    await wait(3000); await stopTake(t);
+    const v=[...t.levels].sort((a,b)=>a-b); S.floor=v.length?v[Math.floor(v.length/2)]:-60; save();
+    o.innerHTML='<div class="fb"><p>C\'est noté ✓. Passe à l\'étape 2.</p></div>'; e.target.disabled=false; e.target.textContent='Refaire';
+  }));
+  const b2=btn('🎙 Je parle','go',async()=>{
+    const live=$('.live',c2), o=$('.o',c2); o.innerHTML='';
+    if(b2.dataset.on){ b2.disabled=true; const t=await stopTake(CUR_TAKE); b2.disabled=false; delete b2.dataset.on; b2.textContent='🎙 Refaire'; b2.className='btn go'; live.innerHTML='';
+      const v=(t?t.levels:[]).filter(L=>L>S.floor+9).sort((a,b)=>a-b);
+      if(v.length<30){o.innerHTML='<div class="fb soft"><p>Je n\'ai pas assez entendu. Fais l\'étape 1 en silence, puis redis la phrase un peu plus près.</p></div>';return;}
+      const M=v[Math.floor(v.length*.55)]; S.zone={lo:M-6,hi:M+6}; S.shift=0; save();
+      o.innerHTML='<div class="fb"><p><b>Ta zone est réglée ✓.</b> Le vert, c\'est ta voix de réception.</p></div>'; c3.classList.remove('hidden'); showZ(); return; }
+    live.innerHTML='<p class="small mut"><span class="recdot"></span>Je t\'écoute…</p>';
+    const t=await startTake(null,{rec:false,recog:false,levels:true});
+    if(!t){live.innerHTML='<div class="fb soft"><p>Le micro ne marche pas.</p></div>';return;}
+    b2.dataset.on=1; b2.textContent='■ J\'ai fini'; b2.className='btn stop';
+  });
+  $('.row',c2).appendChild(b2);
+  const showZ=()=>{$('.z',c3).textContent=`Zone : décalage ${S.shift>0?'+':''}${S.shift}`;};
+  let testing=false; const lt=btn('🎙 Tester','go',async()=>{
+    const live=$('.live',c3);
+    if(testing){testing=false;await stopTake(CUR_TAKE);live.innerHTML='';lt.textContent='🎙 Tester';lt.className='btn go';return;}
+    const m=makeMeter(); live.innerHTML=''; live.appendChild(m);
+    const t=await startTake((sm,sp)=>m.update(sm,sp),{rec:false,recog:false}); if(!t) return;
+    testing=true; lt.textContent='■ Arrêter'; lt.className='btn stop';
+  });
+  $('.r1',c3).appendChild(lt);
+  const shift=d=>async()=>{S.shift=Math.max(-12,Math.min(12,S.shift+d));save();showZ(); if(testing){testing=false;await stopTake(CUR_TAKE);$('.live',c3).innerHTML='';lt.textContent='🎙 Tester';lt.className='btn go';}};
+  $('.r2',c3).append(btn('Zone plus basse','',shift(-2)),btn('Zone plus haute','',shift(2)));
+  showZ();
+}
+
+function scrTrois(app){
+  head(app,'Trop bas, bien, trop fort','Dis « Bonjour » de trois façons. Regarde où va le trait.');
+  const c=h(`<div class="card"><div class="row" style="gap:1.2rem;align-items:flex-start">
+    <div style="flex:1;min-width:180px"><div class="kick">1 · Chuchoter</div><p class="line" style="font-size:1.1rem">🤫 bonjour…</p><p class="small mut">Trop bas : le client ne t'entend pas.</p></div>
+    <div style="flex:1;min-width:180px"><div class="kick">2 · Voix de réception</div><p class="line" style="font-size:1.1rem">🙂 Bonjour, bienvenue !</p><p class="small mut">Bien : calme et claire.</p></div>
+    <div style="flex:1;min-width:180px"><div class="kick">3 · Voix de stade</div><p class="line" style="font-size:1.1rem">📣 BONJOUR !</p><p class="small mut">Trop fort : le client a peur.</p></div></div>
+    <div class="row mt"></div><div class="live"></div></div>`);
+  app.appendChild(c);
+  let on=false; const b=btn('🎙 Commencer','go',async()=>{
+    const live=$('.live',c);
+    if(on){on=false;await stopTake(CUR_TAKE);live.innerHTML='';b.textContent='🎙 Commencer';b.className='btn go';return;}
+    const m=makeMeter(); live.innerHTML=''; live.appendChild(m);
+    const t=await startTake((sm,sp)=>m.update(sm,sp),{rec:false,recog:false}); if(!t){live.innerHTML='<div class="fb soft"><p>Le micro ne marche pas.</p></div>';return;}
+    on=true; b.textContent='■ Arrêter'; b.className='btn stop';
+  });
+  $('.row.mt',c).appendChild(b);
+  app.appendChild(h('<h2>Le jeu du vert</h2>'));
+  const host=h('<div></div>'); app.appendChild(host);
+  const L=["Un, deux, trois, quatre, cinq, six, sept, huit, neuf, dix.","Bonjour madame, bienvenue à l'hôtel Atlas.","Votre chambre est au deuxième étage. L'ascenseur est à droite.","Je vous souhaite une bonne soirée."];
+  let i=0; const next=()=>{host.innerHTML='';if(i>=L.length){host.appendChild(h('<div class="fb"><p><b>Bravo !</b> Tu as fini le jeu du vert.</p></div>'));return;}
+    practice(host,{kick:`Phrase ${i+1} / ${L.length} · garde le trait dans le vert`,text:L[i],mode:'full',onNext:()=>{i++;next();}});};
+  next();
+}
+
+function scrPont(app){
+  head(app,'Ma vraie voix','Parfois, on parle avec la voix d\'un personnage. C\'est normal : ça protège. Ici, on passe doucement à ta voix de réception.');
+  const P="Bonjour, bienvenue à l'hôtel Atlas. Comment puis-je vous aider ?";
+  app.appendChild(h(`<div class="card"><div class="kick">La phrase</div><p class="line">${esc(P)}</p></div>`));
+  const steps=[["A · La voix d'un personnage","Dis la phrase avec la voix d'un personnage que tu aimes."],["B · Moitié-moitié","Un peu le personnage, un peu toi."],["C · Ma voix de réception","Ta voix à toi : calme, claire, posée."]];
+  const urls=[];
+  steps.forEach(([k,d],i)=>{
+    const c=h(`<div class="card"><div class="kick">${esc(k)}</div><p>${esc(d)}</p><div class="row"></div><div class="live"></div></div>`); app.appendChild(c);
+    const row=$('.row',c), live=$('.live',c); let on=false, pb=null;
+    const b=btn('🎙 J\'enregistre','go',async()=>{
+      if(on){on=false;const t=await stopTake(CUR_TAKE);live.innerHTML='';b.textContent='🎙 Refaire';b.className='btn';urls[i]=t&&t.url;
+        if(!pb){pb=btn('▶ Écouter','',()=>playUrl(urls[i]));row.appendChild(pb);} cmp(); return;}
+      const m=makeMeter(); live.innerHTML=''; live.appendChild(m);
+      const t=await startTake((sm,sp)=>m.update(sm,sp),{recog:false}); if(!t){live.innerHTML='<div class="fb soft"><p>Le micro ne marche pas.</p></div>';return;}
+      on=true; b.textContent='■ J\'ai fini'; b.className='btn stop';
+    });
+    row.appendChild(b);
+  });
+  const end=h('<div class="card hidden"><div class="kick">J\'écoute les trois</div><div class="row"></div><p class="mt">Les trois voix sont à toi. <b>Au travail, on choisit la voix C.</b> C\'est ta voix de réceptionniste, comme un costume de travail.</p></div>'); app.appendChild(end);
+  function cmp(){ if(urls.filter(Boolean).length<3) return; end.classList.remove('hidden'); const r=$('.row',end); r.innerHTML='';
+    ['A','B','C'].forEach((l,i)=>r.appendChild(btn('▶ '+l,'',()=>playUrl(urls[i]))));
+    r.appendChild(btn('▶ A puis C','main',async()=>{const run=RUN;for(const i of [0,2]){if(run!==RUN)return;await new Promise(res=>{playUrl(urls[i]);PLAYER.onended=res;PLAYER.onerror=res;setTimeout(res,15000);});await wait(500);}})); }
+}
+
+function scrMelo(app){
+  head(app,'La mélodie','Une question : la voix monte à la fin ↗. Une phrase normale : la voix descend ↘.');
+  let i=0; const host=h('<div></div>'); app.appendChild(host);
+  const draw=(cv,pts)=>{
+    const W=cv.width=cv.clientWidth*2, H=cv.height=300, g=cv.getContext('2d'); g.clearRect(0,0,W,H);
+    g.strokeStyle='#dde1e5'; g.lineWidth=2; g.beginPath(); g.moveTo(0,H/2); g.lineTo(W,H/2); g.stroke();
+    if(pts.length<2) return;
+    const fs=pts.map(p=>p[1]).sort((a,b)=>a-b), med=fs[Math.floor(fs.length/2)], t0=pts[0][0], t1=pts[pts.length-1][0]||1;
+    g.fillStyle='#2563d9';
+    pts.forEach(([t,f])=>{const st=12*Math.log2(f/med);const x=(t-t0)/(t1-t0||1)*(W-20)+10, y=H/2-st*(H/2/8);g.beginPath();g.arc(x,Math.max(6,Math.min(H-6,y)),6,0,7);g.fill();});
+  };
+  const show=()=>{
+    host.innerHTML=''; const [txt,dir]=MELO[i];
+    const c=h(`<div class="card"><div class="kick">Phrase ${i+1} / ${MELO.length} · ${dir==='u'?'question : ça monte ↗':'phrase normale : ça descend ↘'}</div><p class="line">${esc(txt)} <b style="color:var(--blue)">${dir==='u'?'↗':'↘'}</b></p><div class="row"></div><canvas class="pitch"></canvas><div class="o"></div><div class="row end nav"></div></div>`);
+    host.appendChild(c); const cv=$('canvas',c), o=$('.o',c), row=$('.row',c); draw(cv,[]);
+    row.appendChild(btn('🔊 Écouter','',()=>say(txt,'r')));
+    let on=false; const b=btn('🎙 Je parle','go',async()=>{
+      if(on){on=false;const t=await stopTake(CUR_TAKE);b.textContent='↺ Recommencer';b.className='btn';
+        const P=t.pitches; draw(cv,P);
+        if(P.length<10){o.innerHTML='<div class="fb soft"><p>Je n\'ai pas bien entendu la mélodie. Parle un peu plus fort et réessaie.</p></div>';return;}
+        const t0=P[0][0],t1=P[P.length-1][0],cut=t0+.7*(t1-t0),st=f=>12*Math.log2(f);
+        const A=P.filter(p=>p[0]<cut).map(p=>st(p[1])), B=P.filter(p=>p[0]>=cut).map(p=>st(p[1]));
+        const m=a=>a.reduce((x,y)=>x+y,0)/(a.length||1), d=m(B)-m(A), got=d>1.2?'u':d<-.8?'d':'f';
+        const good=got===dir;
+        o.innerHTML=`<div class="fb ${good?'':'soft'}"><p>${good?(dir==='u'?'<b>Bravo !</b> Ta voix monte à la fin ↗ : on entend la question.':'<b>Bravo !</b> Ta voix descend à la fin ↘ : la phrase est finie.'):(dir==='u'?'Pour une question, fais monter la voix sur le dernier mot ↗. Écoute le modèle et réessaie.':'Ici, laisse descendre la voix sur le dernier mot ↘, comme un point.')}</p><p class="small mut">Les points bleus montrent ta voix : en haut = aigu, en bas = grave.</p></div>`;
+        if(t.url){const r=h('<div class="row"></div>');r.appendChild(btn('▶ Me réécouter','',()=>playUrl(t.url)));o.appendChild(r);} return;}
+      o.innerHTML=''; draw(cv,[]);
+      const t=await startTake((sm,sp,tk)=>{if(tk.pitches.length%6===0) draw(cv,tk.pitches);},{pitch:true,recog:false});
+      if(!t){o.innerHTML='<div class="fb soft"><p>Le micro ne marche pas.</p></div>';return;}
+      on=true; b.textContent='■ J\'ai fini'; b.className='btn stop';
+    });
+    row.appendChild(b);
+    const nav=$('.nav',c);
+    if(i>0) nav.appendChild(btn('← Avant','',()=>{cleanup();i--;show();}));
+    if(i<MELO.length-1) nav.appendChild(btn('Suivant →','main',()=>{cleanup();i++;show();}));
+  };
+  show();
+}
+
+function scrPauses(app){
+  head(app,'Les pauses','Le trait / veut dire : je m\'arrête, je respire, je continue. On parle plus calmement, et le client comprend mieux.');
+  const L=[["Bonjour monsieur, / bienvenue à l'hôtel Atlas. / Comment puis-je vous aider ?",[]],["Votre chambre est la 204, / au deuxième étage. / L'ascenseur est à droite.",[]],["Le petit-déjeuner est servi de 7 heures à 10 heures, / au restaurant. / Bon séjour !",[]]];
+  const host=h('<div></div>'); app.appendChild(host); let i=0;
+  const next=()=>{host.innerHTML='';if(i>=L.length){host.appendChild(h('<div class="fb"><p><b>Bravo !</b> Les pauses rendent ta voix calme et claire.</p></div>'));return;}
+    practice(host,{kick:`Phrase ${i+1} / ${L.length} · pause à chaque /`,text:L[i][0],mode:'full',onNext:()=>{i++;next();}});};
+  next();
+}
+
+function scrSecours(app){
+  head(app,'Phrases de secours','Ces phrases sont permises. Elles donnent du temps. Un bon réceptionniste les utilise tous les jours.');
+  SECOURS.forEach(([t,w])=>practice(app,{kick:'Quand ? '+w,text:t,mode:'full'}));
+}
+
+function scrPresForm(app){
+  head(app,'Ma présentation','Remplis avec le coach. On fabrique ta présentation.');
+  const p=S.pres||{prenom:'',nom:'',age:'',ecole:'',formation:'réceptionniste en hôtellerie',stage:'',qual:['calme','poli','ponctuel'],lang:['arabe','français'],why:["j'aime accueillir les gens"],projet:"travailler à la réception d'un grand hôtel"};
+  const c=h('<div class="card"></div>'); app.appendChild(c);
+  const inp=(k,l,ph='')=>`<label class="f" for="f_${k}">${l}</label><input class="f" id="f_${k}" value="${esc(p[k]||'')}" placeholder="${esc(ph)}">`;
+  const chips=(k,l,list)=>`<label class="f">${l}</label><div data-k="${k}">${list.map(x=>`<button type="button" class="chip ${p[k].includes(x)?'sel':''}" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
+  c.innerHTML=inp('prenom','Prénom *')+inp('nom','Nom (si tu veux)')+inp('age','Âge','ex. 20')+inp('ecole','École','ex. l\'ISTA de Rabat')+inp('formation','Formation')+inp('stage','Stage (hôtel)','ex. l\'hôtel Atlas de Marrakech')+chips('qual','Mes qualités (2 ou 3)',QUAL)+chips('lang','Mes langues',LANG)+chips('why','Pourquoi ce métier ?',WHY)+inp('projet','Plus tard, je voudrais…');
+  c.querySelectorAll('[data-k] .chip').forEach(b=>b.onclick=()=>b.classList.toggle('sel'));
+  const r=h('<div class="row end mt"></div>'); c.appendChild(r);
+  r.appendChild(btn('Fabriquer ma présentation →','main',()=>{
+    const v=k=>$('#f_'+k,c).value.trim(), sel=k=>[...c.querySelectorAll(`[data-k="${k}"] .chip.sel`)].map(b=>b.dataset.v);
+    if(!v('prenom')){$('#f_prenom',c).focus();return;}
+    S.pres={prenom:v('prenom'),nom:v('nom'),age:v('age'),ecole:v('ecole'),formation:v('formation'),stage:v('stage'),qual:sel('qual'),lang:sel('lang'),why:sel('why'),projet:v('projet')}; save();
+    go(scrPres,null,false);
+  }));
+}
+
+function scrPres(app){
+  head(app,'Me présenter','Ma présentation au jury. D\'abord phrase par phrase, puis tout d\'un coup.');
+  const L=presLines(S.pres);
+  const c=h(`<div class="card"><div class="kick">Ma présentation</div>${L.map(x=>`<p style="margin:.3rem 0">${esc(x[0])}</p>`).join('')}<div class="row mt"></div></div>`); app.appendChild(c);
+  $('.row',c).append(btn('🔊 Écouter','',()=>say(L.map(x=>x[0]).join(' '),'r')),btn('✏️ Modifier','',()=>go(scrPresForm)));
+  const mc=h(`<div class="card"><div class="kick">Je m'entraîne</div><p class="small mut">Choisis l'aide :</p><div class="row m"></div><div class="row mt b"></div></div>`); app.appendChild(mc);
+  let mode='full'; const modes=[['full','Je lis'],['mask','Mots cachés'],['hidden','Sans texte']];
+  const mrow=$('.m',mc); const paintM=()=>{mrow.innerHTML='';modes.forEach(([m,l])=>{const b=btn(l,'chip'+(m===mode?' sel':''),()=>{mode=m;paintM();});mrow.appendChild(b);});}; paintM();
+  const host=h('<div></div>'); app.appendChild(host);
+  $('.b',mc).append(btn('Phrase par phrase','main',()=>{cleanup();host.innerHTML='';let i=0;const next=()=>{host.innerHTML='';if(i>=L.length){host.appendChild(h('<div class="fb"><p><b>Bravo !</b> Maintenant, essaie tout d\'un coup.</p></div>'));return;}
+      practice(host,{kick:`Phrase ${i+1} / ${L.length}`,text:L[i][0],keys:L[i][1],mode:L[i][1].length?mode:(mode==='hidden'?'hidden':'full'),onNext:()=>{i++;next();}});};next();}),
+    btn('Tout d\'un coup','',()=>{cleanup();host.innerHTML='';const all=L.map(x=>x[0]).join(' ');practice(host,{kick:'Toute ma présentation',text:all,keys:L.flatMap(x=>x[1]),mode,onNext:()=>{host.innerHTML='';host.appendChild(h('<div class="fb"><p><b>Bravo !</b> Tu t\'es présenté.</p></div>'));}});}));
+}
+
+function scrScenList(app){
+  head(app,'Les situations','Choisis une scène. Commence au niveau 1, puis monte quand tu te sens prêt.');
+  const g=h('<div class="list"></div>'); app.appendChild(g);
+  SCEN.forEach(s=>{const d=S.done[s.id]||0;g.appendChild(tile(s.icon,s.title,s.sub,()=>go(scrScen,s),d?'niv. '+d+' ✓':''));});
+}
+async function scenarioRun(host,sc,level){
+  const run=RUN, chat=h('<div class="chat"></div>'); host.appendChild(chat); const stats=[]; let lastC='';
+  for(const [w,t,k] of sc.lines){
+    if(run!==RUN) return null;
+    if(level===1||w==='c'){const b=bubble(w,t);chat.appendChild(b);b.scrollIntoView({block:'nearest',behavior:'smooth'});if(w==='c')lastC=t;await say(t,w);await unpaused();await wait(350);continue;}
+    const slot=h('<div></div>'); chat.appendChild(slot);
+    const st=await prac(slot,{kick:'À toi · le réceptionniste',text:t,keys:k,mode:['','','full','mask','hidden'][level],clientLine:lastC});
+    if(run!==RUN) return null;
+    stats.push(st); slot.replaceWith(bubble('r',t));
+  }
+  return stats;
+}
+function scrScen(app,sc){
+  head(app,sc.title,sc.sub);
+  app.appendChild(h(`<div class="card"><div class="kick">La méthode</div><ol class="m">${sc.method.map(m=>`<li>${esc(m)}</li>`).join('')}</ol></div>`));
+  const lv=h('<div class="card"><div class="kick">Choisis le niveau</div><div class="lv"></div></div>'); app.appendChild(lv);
+  const area=h('<div></div>'); app.appendChild(area);
+  const paint=()=>{const g=$('.lv',lv);g.innerHTML='';[1,2,3,4].forEach(n=>{const b=h(`<button class="${(S.done[sc.id]||0)>=n?'done':''}"><b>${LEVELS[n].b}</b><span>${LEVELS[n].s}</span></button>`);b.onclick=()=>start(n);g.appendChild(b);});};
+  paint();
+  if(AUTO_LEVEL){const n=AUTO_LEVEL;AUTO_LEVEL=0;setTimeout(()=>start(n),250);}
+  async function start(n){
+    cleanup(); const run=RUN; area.innerHTML=''; area.appendChild(h(`<h2>${esc(LEVELS[n].b)}</h2>`));
+    if(n===1) area.appendChild(h('<p class="mut">Écoute le dialogue. Le client en blanc, le réceptionniste en bleu.</p>'));
+    area.scrollIntoView({behavior:'smooth'});
+    const stats=await scenarioRun(area,sc,n); if(run!==RUN||!stats) return;
+    S.done[sc.id]=Math.max(S.done[sc.id]||0,n); save(); paint();
+    const a=avgOk(stats);
+    const end=h(`<div class="card"><div class="fb"><p><b>${n===1?'Fini !':'Bravo, tu as fini la scène !'}</b>${a!=null?` Ta voix était dans la bonne zone ${a} % du temps.`:''}</p></div><div class="row"></div></div>`); area.appendChild(end);
+    const r=$('.row',end); r.appendChild(btn('↺ Recommencer','',()=>start(n)));
+    if(n<4) r.appendChild(btn(`Niveau ${n+1} →`,'main',()=>start(n+1)));
+    else r.appendChild(btn('Autre situation','main',()=>back()));
+    end.scrollIntoView({block:'nearest',behavior:'smooth'});
+  }
+}
+
+function scrJuryList(app){
+  head(app,'Questions du jury','Pour répondre : 1. je réponds en une phrase. 2. je donne un exemple. 3. je finis.');
+  const r=h('<div class="row" style="margin-bottom:1rem"></div>'); app.appendChild(r);
+  r.appendChild(btn('🎲 Une question au hasard','main',()=>go(scrJury,Math.floor(Math.random()*JURY.length))));
+  const g=h('<div class="list"></div>'); app.appendChild(g);
+  JURY.forEach((j,i)=>g.appendChild(tile('🎤',j.q,j.tip,()=>go(scrJury,i))));
+}
+function scrJury(app,i){
+  const j=JURY[i]; head(app,`Question ${i+1} / ${JURY.length}`);
+  const host=h('<div></div>'); app.appendChild(host);
+  host.appendChild(bubble('j',j.q));
+  host.appendChild(h(`<div class="hint"><div class="kick">Aide</div>${esc(j.tip)}</div>`));
+  practice(host,{kick:'À toi',mode:'free',model:j.a(S.pres),clientLine:j.q,clientWho:'j'});
+  const nav=h('<div class="row end"></div>'); app.appendChild(nav);
+  if(i>0) nav.appendChild(btn('← Avant','',()=>go(scrJury,i-1,false)));
+  if(i<JURY.length-1) nav.appendChild(btn('Question suivante →','main',()=>go(scrJury,i+1,false)));
+  setTimeout(()=>say(j.q,'j'),300);
+}
+
+function scrExam(app){
+  head(app,'Examen blanc','Comme le jour J. Prends ton temps. Le bouton 🌿 Pause est toujours là.');
+  const intro=h(`<div class="card"><div class="kick">Le programme</div><ol class="m"><li>Tu entres et tu salues.</li><li>Tu te présentes.</li><li>Une situation : le jury joue le client.</li><li>Trois questions du jury.</li><li>Tu remercies et tu sors.</li></ol><div class="row mt"></div></div>`); app.appendChild(intro);
+  const area=h('<div></div>'); app.appendChild(area);
+  $('.row',intro).appendChild(btn('Commencer','go',async()=>{
+    intro.classList.add('hidden'); const run=RUN; const all=[], part=[];
+    const step=(n,t)=>{area.innerHTML='';area.appendChild(h(`<div class="kick">Partie ${n} / 5</div>`));area.appendChild(h(`<h2>${esc(t)}</h2>`));window.scrollTo(0,0);};
+    step(1,'Tu entres'); let s=await prac(area,{q:'Tu entres dans la salle. Salue le jury.',text:'Bonjour madame, bonjour monsieur.',mode:'full'}); if(run!==RUN) return; all.push(s); part.push(['Saluer',[s]]);
+    step(2,'Présentez-vous'); area.appendChild(bubble('j','Présentez-vous.')); await say('Présentez-vous.','j'); if(run!==RUN) return;
+    s=await prac(area,{mode:'free',model:presText(S.pres),clientLine:'Présentez-vous.',clientWho:'j'}); if(run!==RUN) return; all.push(s); part.push(['Présentation',[s]]);
+    const sc=pick(SCEN); step(3,'Une situation : '+sc.title.toLowerCase());
+    area.appendChild(h(`<div class="hint"><div class="kick">La méthode</div><ol class="m">${sc.method.map(m=>`<li>${esc(m)}</li>`).join('')}</ol></div>`));
+    const go3=await new Promise(res=>{const b=btn('Je suis prêt →','main',()=>{b.remove();res(true);});area.appendChild(b);}); if(run!==RUN||!go3) return;
+    const ss=await scenarioRun(area,sc,4); if(run!==RUN||!ss) return; all.push(...ss); part.push(['Situation',ss]);
+    const qs=shuffle(JURY.slice(1,-1)).slice(0,3), qst=[];
+    for(let k=0;k<3;k++){ step(4,`Question ${k+1} / 3`); const j=qs[k]; area.appendChild(bubble('j',j.q)); await say(j.q,'j'); if(run!==RUN) return;
+      s=await prac(area,{mode:'free',model:j.a(S.pres),clientLine:j.q,clientWho:'j'}); if(run!==RUN) return; all.push(s); qst.push(s); }
+    part.push(['Questions',qst]);
+    step(5,'Tu remercies'); area.appendChild(bubble('j','Merci, c\'est terminé.')); await say("Merci, c'est terminé.",'j'); if(run!==RUN) return;
+    s=await prac(area,{text:"Merci de m'avoir écouté. Au revoir, bonne journée.",mode:'full'}); if(run!==RUN) return; all.push(s); part.push(['Fin',[s]]);
+    area.innerHTML=''; const a=avgOk(all); S.exams=(S.exams||0)+1; save();
+    area.appendChild(h(`<div class="card"><h2>Tu as fini l'examen blanc ! 🎉</h2><p>${a!=null?`Ta voix était dans la bonne zone <b>${a} %</b> du temps.`:'Bravo pour ton travail.'}</p>
+      <div>${part.map(([n,l])=>{const v=avgOk(l);return `<p style="margin:.25rem 0">${esc(n)} : ${v!=null?v+' % dans le vert':'✓'}</p>`;}).join('')}</div>
+      <p class="mut mt">Chaque essai compte. Tu peux refaire un examen blanc demain.</p><div class="row mt"></div></div>`));
+    $('.row',area).append(btn('↺ Refaire','',()=>go(scrExam,null,false)),btn('Accueil','main',()=>go(home)));
+  }));
+}
+
+function scrCoach(app){
+  head(app,'Pour le coach');
+  app.appendChild(h(`<div class="card"><ol class="m">
+  <li><b>10 à 15 minutes par jour.</b> Toujours finir sur une réussite.</li>
+  <li><b>Régler la zone ensemble</b> (Ma voix → Régler ma zone), dans une pièce calme, téléphone à 30 cm de la bouche. Refaire si on change de pièce ou de téléphone.</li>
+  <li><b>Les niveaux :</b> écouter → lire → mots cachés → jeu de rôle. Ne monter que quand le niveau est facile.</li>
+  <li><b>La voix de personnage :</b> ne pas l'interdire, c'est un appui. Utiliser « Ma vraie voix » : A → B → C. Nommer la voix C « la voix de réception ».</li>
+  <li><b>Féliciter l'effort</b> (« tu as parlé »), pas seulement le résultat. Le pourcentage est une aide, pas une note.</li>
+  <li>Quand il bloque : 🌿 Pause, puis une <b>phrase de secours</b>. Ensuite on reprend plus facile (niveau plus bas).</li>
+  <li><b>Le coach peut jouer le client</b> à voix haute, au lieu de l'ordinateur : c'est plus proche de l'examen.</li>
+  <li><b>Le jour J :</b> arriver tôt, 3 respirations lentes, dire les phrases de secours si besoin. Si possible, prévenir l'école pour un aménagement (temps en plus, consignes répétées).</li></ol></div>`));
+  app.appendChild(h(`<div class="card"><div class="kick">Bon à savoir</div><p class="small">Les enregistrements restent dans la page et disparaissent quand on la ferme. Rien n'est envoyé. Seule option : « Vérifier les mots » (réglages), qui envoie le son à Google pour l'écrire.</p></div>`));
+}
+
+function scrSettings(app){
+  head(app,'Réglages');
+  const c=h('<div class="card"></div>'); app.appendChild(c);
+  const vopts=sel=>`<option value="">Automatique</option>`+VOICES.map(v=>`<option ${v.name===sel?'selected':''}>${esc(v.name)}</option>`).join('');
+  c.innerHTML=`<label class="f">Voix du client</label><select class="f input" id="vC">${vopts(S.vC)}</select>
+   <label class="f">Voix du réceptionniste (modèle)</label><select class="f input" id="vR">${vopts(S.vR)}</select>
+   <label class="f">Voix du jury</label><select class="f input" id="vJ">${vopts(S.vJ)}</select>
+   <label class="f">Vitesse des voix</label><div class="row" id="rate"></div>
+   <label class="f">Vérifier les mots (Chrome ou Edge)</label><div class="row" id="rec"></div>
+   <p class="small mut">Avec cette option, le son est envoyé à Google pour être écrit. Sans elle, tout reste sur l'ordinateur.${SR?'':' <b>Ce navigateur ne sait pas le faire.</b>'}</p>
+   <label class="f">Recommencer à zéro</label><div class="row" id="reset"></div>`;
+  c.querySelectorAll('select').forEach(s=>{s.style.cssText='font:inherit;width:100%;padding:.5rem;border:1.5px solid var(--line);border-radius:10px;background:#fff';s.onchange=()=>{S[s.id]=s.value;save();say('Bonjour, bienvenue à l\'hôtel.',{vC:'c',vR:'r',vJ:'j'}[s.id]);};});
+  const rp=()=>{const r=$('#rate',c);r.innerHTML='';[[.8,'Lent'],[.92,'Normal'],[1.05,'Rapide']].forEach(([v,l])=>r.appendChild(btn(l,'chip'+(S.rate===v?' sel':''),()=>{S.rate=v;save();rp();say('Bonjour, bienvenue.','c');})));};rp();
+  const rc=()=>{const r=$('#rec',c);r.innerHTML='';[[false,'Non'],[true,'Oui']].forEach(([v,l])=>r.appendChild(btn(l,'chip'+(S.recog===v?' sel':''),()=>{S.recog=v;save();rc();})));};rc();
+  $('#reset',c).append(btn('Effacer la zone de voix','',e=>{S.zone=null;S.shift=0;S.floor=-60;save();e.target.textContent='Zone effacée ✓';}),
+    btn('Effacer les progrès','',e=>{S.done={};save();e.target.textContent='Progrès effacés ✓';}),
+    btn('Effacer la présentation','',e=>{S.pres=null;save();e.target.textContent='Présentation effacée ✓';}));
+}
+
+/* =================== PAUSE =================== */
+let btTimer=null;
+function openPause(){PAUSED=true;if('speechSynthesis' in window)speechSynthesis.cancel();$('#pause').classList.remove('hidden');let inn=true;$('#btxt').textContent='Inspire…';btTimer=setInterval(()=>{inn=!inn;$('#btxt').textContent=inn?'Inspire…':'Expire…';},5000);$('#unpause').focus();}
+function closePause(){PAUSED=false;clearInterval(btTimer);$('#pause').classList.add('hidden');}
+$('#pauseBtn').onclick=openPause; $('#unpause').onclick=closePause;
+$('#back').onclick=back; document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>go(TABS[b.dataset.t]())); $('#homeBtn').onclick=()=>go(home); $('#setBtn').onclick=()=>go(scrSettings);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&PAUSED)closePause();});
+go(home);
+</script>
+</body>
+</html>
