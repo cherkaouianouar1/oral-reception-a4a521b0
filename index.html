@@ -197,6 +197,26 @@ function h(html){const t=document.createElement('template');t.innerHTML=html.tri
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 let RUN=0,PAUSED=false,CUR_TAKE=null;
 const unpaused=async()=>{while(PAUSED) await wait(200);};
+/* ---------- suivi pour le coach : uniquement l'activité, jamais le son ni les réponses ---------- */
+const TRACK_URL='';
+const PASS_HASH=''; // sha256('oral-abdo:'+mot de passe) ; vide = pas de mot de passe
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+const greet=()=>{const hr=new Date().getHours();return hr>=18||hr<4?'Bonsoir':'Bonjour';};
+if(!S.dev){S.dev=Math.random().toString(36).slice(2,8);save();}
+const DEVNAME=()=>`${(S.pres&&S.pres.prenom)||'Abdo'} · ${/Android/i.test(navigator.userAgent)?'Android':/iPhone|iPad/i.test(navigator.userAgent)?'iPhone':'ordinateur'} · ${S.dev}`;
+function track(ev){
+  let q=[];try{q=JSON.parse(localStorage.getItem('oral-q')||'[]');}catch(e){}
+  q.push({t:new Date().toISOString(),dev:DEVNAME(),...ev}); localStorage.setItem('oral-q',JSON.stringify(q.slice(-1000))); flush();
+}
+let FLUSHING=false;
+async function flush(){
+  if(!TRACK_URL||FLUSHING||!navigator.onLine) return; FLUSHING=true;
+  try{const q=JSON.parse(localStorage.getItem('oral-q')||'[]');
+    if(q.length){await fetch(TRACK_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:S.tok||'',events:q})});
+      const now=JSON.parse(localStorage.getItem('oral-q')||'[]'); localStorage.setItem('oral-q',JSON.stringify(now.slice(q.length)));}
+  }catch(e){} FLUSHING=false;
+}
+window.addEventListener('online',flush);
 const joinFr=a=>a.length<=1?a.join(''):a.slice(0,-1).join(', ')+' et '+a[a.length-1];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
@@ -232,12 +252,18 @@ const ICONS={
 const I=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||''}</svg>`;
 
 /* ---------- synthèse vocale ---------- */
-let VOICES=[];
-const vrank=v=>(/natural|neural|premium|enhanced|online/i.test(v.name)?4:0)+(/google/i.test(v.name)?2:0)+(/fr[-_]FR/i.test(v.lang)?1:0);
-function loadVoices(){try{VOICES=speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang)).sort((a,b)=>vrank(b)-vrank(a));}catch(e){}}
+let VOICES=[],VOICES_EN=[];
+let CUR_L='fr'; // langue de la réplique en cours : 'fr' ou 'en' (dialogue et questions en anglais)
+const vrank=v=>(/natural|neural|premium|enhanced|online/i.test(v.name)?4:0)+(/google/i.test(v.name)?2:0)+(/fr[-_]FR|en[-_]GB/i.test(v.lang)?1:0);
+function loadVoices(){try{const all=speechSynthesis.getVoices();VOICES=all.filter(v=>/^fr/i.test(v.lang)).sort((a,b)=>vrank(b)-vrank(a));VOICES_EN=all.filter(v=>/^en/i.test(v.lang)).sort((a,b)=>vrank(b)-vrank(a));}catch(e){}}
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices;}
-function voiceFor(who){const pref={c:S.vC,r:S.vR,j:S.vJ}[who];const v=VOICES.find(x=>x.name===pref);if(v)return v;if(!VOICES.length)return null;return VOICES[({r:0,c:1,j:2}[who]||0)%VOICES.length];}
-const ttsText=t=>t.replace(/…/g,'.').replace(/(\d) (\d{3})/g,'$1$2').replace(/ \/ /g,', ');
+function voiceFor(who){
+  const idx=({r:0,c:1,j:2}[who]||0);
+  if(CUR_L==='en') return VOICES_EN.length?VOICES_EN[idx%VOICES_EN.length]:null;
+  const pref={c:S.vC,r:S.vR,j:S.vJ}[who];const v=VOICES.find(x=>x.name===pref);if(v)return v;if(!VOICES.length)return null;return VOICES[idx%VOICES.length];}
+const ttsText=t=>{t=t.replace(/…/g,'.').replace(/ \/ /g,', ');
+  if(CUR_L==='en') return t.replace(/\b(\d\d) (\d\d) (\d\d) (\d\d) (\d\d)\b/g,(...m)=>m.slice(1,6).join('').split('').join(' ')); // numéro : chiffre par chiffre
+  return t.replace(/(\d) (\d{3})/g,'$1$2');};
 async function say(text,who='r'){
   if(!('speechSynthesis' in window)||!text) return;
   const run=RUN;
@@ -245,7 +271,7 @@ async function say(text,who='r'){
     await unpaused(); if(run!==RUN) return;
     const again=await new Promise(res=>{
       speechSynthesis.cancel();
-      const u=new SpeechSynthesisUtterance(ttsText(text)); u.lang='fr-FR';
+      const u=new SpeechSynthesisUtterance(ttsText(text)); u.lang=CUR_L==='en'?'en-GB':'fr-FR';
       const v=voiceFor(who); if(v) u.voice=v; u.rate=S.rate; u.pitch=1;
       let done=false; const fin=r=>{if(done)return;done=true;clearTimeout(tm);clearInterval(pv);res(r);};
       u.onend=()=>fin(false); u.onerror=()=>fin(false);
@@ -297,7 +323,7 @@ async function startTake(onFrame,opt={}){
   const t={chunks:[],st:{speech:0,ok:0,lo:0,hi:0,total:0},tr:'',sm:-90,pitches:[],levels:[],t0:performance.now(),active:true};
   if(opt.rec!==false){try{t.mr=new MediaRecorder(AU.stream);t.mr.ondataavailable=e=>{if(e.data.size)t.chunks.push(e.data);};t.mr.start();}catch(e){t.mr=null;}}
   if(opt.recog!==false&&S.recog&&SR){
-    try{const r=new SR();r.lang='fr-FR';r.continuous=true;r.interimResults=false;
+    try{const r=new SR();r.lang=CUR_L==='en'?'en-GB':'fr-FR';r.continuous=true;r.interimResults=false;
       r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++) if(e.results[i].isFinal) t.tr+=' '+e.results[i][0].transcript;};
       r.onerror=e=>{t.recErr=e.error;}; r.start(); t.rec=r;}catch(e){}
   }
@@ -370,7 +396,40 @@ function maskHTML(t,keys){
 }
 
 /* =================== CONTENU =================== */
+/* Dialogues d'Abdo (ses scripts de l'examen, corrigés). {M}/{MR} = civilité + nom, {TEL} = numéro : tirés au hasard à chaque essai. */
+const CLIENTS=[['Monsieur Benali','Mr Benali'],['Madame Alaoui','Ms Alaoui'],['Monsieur Martin','Mr Martin'],['Madame Smith','Ms Smith'],['Monsieur Tazi','Mr Tazi'],['Madame Garcia','Ms Garcia'],['Monsieur Idrissi','Mr Idrissi'],['Madame Dubois','Ms Dubois']];
+function fillClient(){const c=pick(CLIENTS),d=()=>String(10+Math.floor(Math.random()*90));
+  return {M:c[0],MR:c[1],NOM:c[0].split(' ')[1],TEL:`06 ${d()} ${d()} ${d()} ${d()}`};}
+const fillText=(t,f)=>t.replace(/\{(\w+)\}/g,(_,k)=>f[k]!=null?f[k]:_);
 const SCEN=[
+ {id:'abdo-fr',mine:true,title:'Réservation par téléphone',sub:'Mon dialogue · Hôtel Grand Horizon',intro:'Le téléphone sonne. Vous décrochez.',
+  method:["Décrocher : saluer, dire le nom de l'hôtel, « comment puis-je vous aider ? ».","Demander le nombre de personnes.","Proposer la chambre : le type, le prix, le petit-déjeuner.","Donner les horaires : arrivée à partir de 15 h, départ avant midi.","Demander le nom, puis le numéro de téléphone.","Récapituler la réservation, remercier, saluer."],
+  lines:[
+   ['r',"Hôtel Grand Horizon, bonjour. Comment puis-je vous aider ?",['Grand Horizon','bonjour','vous aider']],
+   ['c',"Bonjour, je voudrais réserver une chambre pour deux nuits, à partir de vendredi prochain."],
+   ['r',"Avec plaisir. Ce sera pour une ou deux personnes ?",['Avec plaisir','une ou deux personnes']],
+   ['c',"Pour deux personnes. Avez-vous une chambre double disponible ?"],
+   ['r',"Oui, nous avons une chambre double standard à 1 200 dirhams la nuit, petit-déjeuner compris.",['chambre double standard','1 200 dirhams','petit-déjeuner compris']],
+   ['c',"Parfait. Quelles sont les heures d'arrivée et de départ ?"],
+   ['r',"L'arrivée se fait à partir de 15 heures, et le départ avant midi.",['15 heures','avant midi']],
+   ['c',"C'est noté, je la prends. C'est au nom de {NOM}."],
+   ['r',"Merci, {M}. Puis-je avoir votre numéro de téléphone pour confirmer la réservation ? Vous pourrez régler sur place, à votre arrivée.",['numéro de téléphone','confirmer','régler sur place']],
+   ['c',"Bien sûr, c'est le {TEL}."],
+   ['r',"Je vous remercie. Je récapitule : une chambre double pour deux personnes, les nuits de vendredi et samedi, au nom de {M}. Nous serons ravis de vous accueillir. Excellente journée !",['Je récapitule','vendredi et samedi','ravis de vous accueillir']]]},
+ {id:'abdo-en',mine:true,lang:'en',title:'Phone booking (English)',sub:'Mon dialogue en anglais · Grand Horizon Hotel',intro:'The phone rings. You answer.',
+  method:["Décrocher : « Good afternoon, Grand Horizon Hotel. How may I help you? ».","Demander le nombre de personnes : « one or two guests? ».","Proposer la chambre : « a standard double room, 1,200 dirhams per night, breakfast included ».","Les horaires : « Check-in is from 3 p.m., check-out is before noon ».","Le nom, puis le numéro : « May I have your phone number? ».","Récapituler : « Let me confirm… », puis « We look forward to welcoming you »."],
+  lines:[
+   ['r',"Good afternoon, Grand Horizon Hotel. How may I help you?",['Good afternoon','Grand Horizon Hotel','help you']],
+   ['c',"Hello, I'd like to book a room for two nights, starting next Friday."],
+   ['r',"Certainly. Will that be for one or two guests?",['Certainly','one or two guests']],
+   ['c',"For two guests. Do you have a double room available?"],
+   ['r',"Yes, we have a standard double room at 1,200 dirhams per night, breakfast included.",['standard double room','1,200 dirhams','breakfast included']],
+   ['c',"Perfect. What are the check-in and check-out times?"],
+   ['r',"Check-in is from 3 p.m., and check-out is before noon.",['Check-in','3 p.m.','before noon']],
+   ['c',"Great, I'll take it. It's under the name {NOM}."],
+   ['r',"Thank you, {MR}. May I have your phone number to confirm the reservation? You can pay at the front desk upon arrival.",['phone number','confirm','front desk']],
+   ['c',"Of course, it's {TEL}."],
+   ['r',"Thank you. Let me confirm: a double room for two guests, for Friday and Saturday nights, under the name of {MR}. We look forward to welcoming you. Have a lovely day!",['Let me confirm','Friday and Saturday','look forward to welcoming you']]]},
  {id:'checkin',icon:'🛎',title:"L'arrivée d'un client",sub:'Check-in avec réservation',
   method:["Sourire et regarder le client.","Saluer : « Bonjour, bienvenue ».","Demander le nom.","Vérifier la réservation.","Demander une pièce d'identité.","Donner la clé : chambre, étage, ascenseur.","Souhaiter un bon séjour."],
   lines:[['c',"Bonjour."],
@@ -501,8 +560,14 @@ const JURY=[
  {q:"Que faites-vous si vous ne connaissez pas la réponse ?",tip:"Je ne mens pas, je me renseigne.",a:()=>"Je dis au client : un instant, s'il vous plaît, je me renseigne. Puis je demande à mon responsable. Je ne donne jamais une fausse information."},
  {q:"Pourquoi devrions-nous vous choisir ?",tip:"Deux qualités + ma motivation.",a:()=>"Parce que je suis sérieux et ponctuel, et j'aime aider les clients. Et je continue d'apprendre chaque jour."},
  {q:"Où vous voyez-vous dans cinq ans ?",tip:"Un projet simple.",a:p=>`Dans cinq ans, je voudrais ${p&&p.projet?p.projet:"être chef de réception dans un grand hôtel"}.`},
- {q:"Avez-vous des questions ?",tip:"Une question polie, ou merci.",a:()=>"Oui, merci. Quand aurai-je la réponse ? … Merci de m'avoir écouté."}
+ {q:"Avez-vous des questions ?",tip:"Une question polie, ou merci.",a:()=>"Oui, merci. Quand aurai-je la réponse ? … Merci de m'avoir écouté."},
+ {lang:'en',q:"Can you introduce yourself?",tip:"En anglais : prénom, âge, formation, pourquoi ce métier.",a:p=>`My name is ${p&&p.prenom?p.prenom:'Abdo'}. ${p&&p.age?`I am ${p.age} years old. `:''}I am training to be a hotel receptionist. I chose this job because I like welcoming people. I am calm and punctual.`},
+ {lang:'en',q:"Why do you want to work in a hotel?",tip:"En anglais : ce que j'aime.",a:()=>"I like welcoming people and helping them. I also like speaking different languages. At the front desk, every day is different."},
+ {lang:'en',q:"What are the qualities of a good receptionist?",tip:"En anglais : trois qualités, puis le calme.",a:()=>"A good receptionist is friendly, polite and patient. He is organised and always on time. And he stays calm when there is a problem."},
+ {lang:'en',q:"What do you do if a guest is unhappy?",tip:"En anglais : écouter, s'excuser, solution, remercier.",a:()=>"First, I listen to the guest without interrupting. Then I apologise and I offer a solution. At the end, I thank the guest for their patience."},
+ {lang:'en',q:"Which languages do you speak?",tip:"En anglais : les langues + le niveau.",a:()=>"I speak Arabic and French. I am improving my English to help foreign guests."}
 ];
+const JURY_FR=JURY.filter(j=>!j.lang), JURY_EN=JURY.filter(j=>j.lang==='en');
 const SECOURS=[
  ["Pardon, pouvez-vous répéter, s'il vous plaît ?","Quand une phrase n'a pas été entendue ou comprise."],
  ["Un instant, s'il vous plaît, je vérifie.","Pour prendre le temps de chercher une information."],
@@ -517,13 +582,14 @@ const MELO=[["Vous avez une réservation.",'d'],["Vous avez une réservation ?",
 
 const LEVELS=[null,{b:'Écoute',s:'Le dialogue complet, sans parler.'},{b:'Lecture',s:'Vous lisez vos répliques.'},{b:'Mots-clés masqués',s:'Les mots importants sont cachés.'},{b:'Jeu de rôle',s:'Sans texte, avec indices si besoin.'}];
 const WHO={c:'Client',j:'Jury',r:'Réceptionniste'};
+const WHO_EN={c:'Guest',j:'Jury',r:'Receptionist'};
 
 /* ---------- navigation ---------- */
 const TABS={home:()=>scrHome,voix:()=>scrVoix,scen:()=>scrScenList,jury:()=>scrJuryList,exam:()=>scrExam};
 const TABL={home:['home','Accueil'],voix:['mic','Voix'],scen:['bell','Scènes'],jury:['users','Jury'],exam:['clip','Examen']};
 const STACK=[];let CURRENT=null,ROOT='home';
 function cleanup(){
-  RUN++; if('speechSynthesis' in window) speechSynthesis.cancel(); playUrl(null);
+  RUN++; CUR_L='fr'; if('speechSynthesis' in window) speechSynthesis.cancel(); playUrl(null);
   if(CUR_TAKE){const t=CUR_TAKE;t.active=false;cancelAnimationFrame(t.raf);try{t.mr&&t.mr.state!=='inactive'&&t.mr.stop();}catch(e){}try{t.rec&&t.rec.abort();}catch(e){}CUR_TAKE=null;}
 }
 function leaveSession(){document.body.classList.remove('insession');const d=$('#dock');d.classList.add('hidden');d.innerHTML='';}
@@ -559,12 +625,13 @@ function session(o){
   const root=h(`<div><div class="shead"><button class="ib" data-x aria-label="Quitter">${I('x')}</button><div class="st"><small>${esc(o.kicker||'')}</small><b>${esc(o.title)}</b></div><button class="ib" data-b aria-label="Respirer">${I('wind')}</button></div>
     <div class="sprog"><div class="bar"><i></i></div><span class="sc"></span></div><div class="thread"></div></div>`);
   app.appendChild(root);
-  $('[data-x]',root).onclick=reopen; $('[data-b]',root).onclick=openPause;
+  const T0=Date.now(); let ended=false; const mins=()=>Math.round((Date.now()-T0)/6000)/10;
+  $('[data-x]',root).onclick=()=>{if(!ended&&stats.length) track({type:'Séance interrompue',module:o.kicker||'',title:o.title,takes:stats.length,zone:avgOk(stats),min:mins()});reopen();}; $('[data-b]',root).onclick=openPause;
   const thread=$('.thread',root),sc=$('.sc',root),prog=$('.bar i',root);
   const dock=$('#dock'); dock.classList.remove('hidden'); dock.innerHTML='<div></div>'; const D=dock.firstChild;
   const toEnd=()=>requestAnimationFrame(()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:'smooth'}));
   const add=el=>{thread.appendChild(el);toEnd();return el;};
-  const bub=(w,t,lbl)=>add(h(`<div class="bub ${w}"><span class="who">${lbl||WHO[w]}</span>${esc(t)}</div>`));
+  const bub=(w,t,lbl)=>add(h(`<div class="bub ${w}"><span class="who">${lbl||(CUR_L==='en'?WHO_EN:WHO)[w]}</span>${esc(t)}</div>`));
   const sys=(t,cls='')=>add(h(`<div class="sys ${cls}">${t}</div>`));
   const wait4=t=>{D.innerHTML=`<div class="dcap" style="margin:.9rem 0">${t}</div>`;};
   let last=null; const stats=[];
@@ -572,6 +639,7 @@ function session(o){
     const n=o.turns.filter(t=>t.kind!=='gate').length; let k=0;
     for(const tu of o.turns){
       if(run!==RUN) return;
+      CUR_L=tu.lang||'fr';
       if(tu.section) sys(esc(tu.section),'sec');
       for(const [w,t] of (tu.pre||[])){
         if(run!==RUN) return;
@@ -585,7 +653,8 @@ function session(o){
       if(tu.kind==='listen'){bub('r',tu.text);wait4('Le réceptionniste répond…');await say(tu.text,'r');await unpaused();await wait(350);continue;}
       const r=await turn(tu); if(run!==RUN) return; stats.push(r);
     }
-    prog.style.width='100%';
+    prog.style.width='100%'; ended=true;
+    track({type:'Séance terminée',module:o.kicker||'',title:o.title,takes:stats.length,zone:avgOk(stats),min:mins()});
     D.innerHTML='';
     if(o.onEnd) o.onEnd({stats,add,dock:D});
   })();
@@ -662,7 +731,7 @@ function nextStep(){
   return {k:'Prêt pour le jour J',t:'Examen blanc',s:'Le déroulé complet, comme le jour de l\'examen.',d:'15 min',fn:()=>go(scrExam)};
 }
 function scrHome(app){
-  page(app,{eyebrow:'Oral de réception hôtelière',title:`Bonjour ${S.pres&&S.pres.prenom?S.pres.prenom:'Abdo'}`});
+  page(app,{eyebrow:'Oral de réception hôtelière',title:`${greet()} ${S.pres&&S.pres.prenom?S.pres.prenom:'Abdo'}`});
   const ns=nextStep();
   const hero=h(`<div class="hero"><div class="eyebrow">${esc(ns.k)}</div><h2>${esc(ns.t)}</h2><p>${esc(ns.s)}</p><div class="hm">${I('clock')}${ns.d}</div></div>`);
   hero.appendChild(button(`Commencer ${I('arrow')}`,'light',ns.fn)); app.appendChild(hero);
@@ -679,6 +748,7 @@ function scrHome(app){
     {ic:'users',t:'Questions du jury',s:`${JURY.length} questions fréquentes, avec exemples.`,fn:()=>go(scrJuryList)},
     {ic:'clip',t:'Examen blanc',s:'Le déroulé complet de l\'oral.',fn:()=>go(scrExam)},
     {ic:'buoy',t:'Phrases utiles',s:'Pour gagner du temps ou faire répéter.',fn:()=>go(scrSecours)}]);
+  if(TRACK_URL) app.appendChild(h(`<p class="small mut" style="margin:1rem .2rem 0">Votre activité (exercices faits, durée) est partagée avec votre coach pour suivre vos progrès. Vos enregistrements restent sur votre téléphone.</p>`));
   sect(app,'Ressources');
   list(app,[{ic:'msg',t:'Conseils pour l\'accompagnant',s:'Comment organiser l\'entraînement.',fn:()=>go(scrCoach)},{ic:'sliders',t:'Réglages',s:'Voix de l\'application, vitesse, données.',fn:()=>go(scrSettings)}]);
 }
@@ -735,7 +805,7 @@ function scrCalib(app){
     const v=t.levels.filter(L=>L>S.floor+9).sort((a,b)=>a-b);
     if(v.length<30){o.textContent='Trop peu de son capté. Faites l\'étape 1, puis relisez la phrase un peu plus près.';return;}
     const M=v[Math.floor(v.length*.55)]; S.zone={lo:M-6,hi:M+6}; S.shift=0; save();
-    o.textContent='Réglage enregistré.'; ok(c2); c3.classList.remove('hidden'); paintAdj();
+    o.textContent='Réglage enregistré.'; track({type:'Réglage du micro',module:'Voix',title:'Réglage'}); ok(c2); c3.classList.remove('hidden'); paintAdj();
   }));
   const lc=h('<div></div>'); $('.x',c3).appendChild(lc);
   const adj=h(`<div style="margin-top:1rem"><div class="small mut" style="margin-bottom:.4rem">Ajustement de la zone</div><div class="seg"></div><p class="small mut" style="margin-top:.5rem">Pour l'examen, la salle est plus grande : un cran au-dessus peut aider.</p></div>`); $('.x',c3).appendChild(adj);
@@ -824,7 +894,7 @@ function scrPresForm(app){
   app.appendChild(button(`Rédiger ma présentation ${I('arrow')}`,'primary block',()=>{
     const v=k=>$('#f_'+k,c).value.trim(),sel=k=>[...c.querySelectorAll(`[data-k="${k}"] button.on`)].map(b=>b.dataset.v);
     if(!v('prenom')){$('#f_prenom',c).focus();return;}
-    S.pres={prenom:v('prenom'),nom:v('nom'),age:v('age'),ecole:v('ecole'),formation:v('formation'),stage:v('stage'),qual:sel('qual'),lang:sel('lang'),why:sel('why'),projet:v('projet')};save();
+    track({type:'Présentation rédigée',module:'Présentation',title:''});S.pres={prenom:v('prenom'),nom:v('nom'),age:v('age'),ecole:v('ecole'),formation:v('formation'),stage:v('stage'),qual:sel('qual'),lang:sel('lang'),why:sel('why'),projet:v('projet')};save();
     go(scrPres,null,false);
   }));
 }
@@ -844,13 +914,16 @@ function scrPres(app){
 
 /* ---------- scènes ---------- */
 function scrScenList(app){
-  page(app,{title:'Scènes',lead:'Sept situations de réception. Chacune se travaille en quatre niveaux, de l\'écoute au jeu de rôle.'});
-  list(app,SCEN.map((s,i)=>{const d=S.done[s.id]||0;return {num:String(i+1).padStart(2,'0'),ok:d>=4,t:s.title,s:s.sub,segs:d,fn:()=>go(scrScen,s)};}));
+  page(app,{title:'Scènes',lead:'Chaque scène se travaille en quatre niveaux, de l\'écoute au jeu de rôle.'});
+  const r=(s,i)=>{const d=S.done[s.id]||0;return {num:String(i+1).padStart(2,'0'),ok:d>=4,t:s.title,s:s.sub,segs:d,fn:()=>go(scrScen,s)};};
+  sect(app,'Mes dialogues d\'examen'); list(app,SCEN.filter(s=>s.mine).map(r));
+  sect(app,'Autres situations'); list(app,SCEN.filter(s=>!s.mine).map(r));
 }
 function scenTurns(sc,level){
-  const T=[];let pre=[];
-  for(const [w,t,k] of sc.lines){ if(w==='c'){pre.push(['c',t]);continue;}
-    T.push(level===1?{pre,kind:'listen',text:t}:{pre,kind:'say',text:t,keys:k,mode:['','','full','mask','hidden'][level]}); pre=[]; }
+  const f=fillClient(),lang=sc.lang||'fr';
+  const T=[];let pre=sc.intro?[['s',esc(sc.intro)]]:[];
+  for(const [w,t0,k] of sc.lines){ const t=fillText(t0,f); if(w==='c'){pre.push(['c',t]);continue;}
+    T.push(level===1?{pre,lang,kind:'listen',text:t}:{pre,lang,kind:'say',text:t,keys:k,mode:['','','full','mask','hidden'][level]}); pre=[]; }
   return T;
 }
 function startScene(sc,n){
@@ -869,13 +942,14 @@ function scrScen(app,sc){
 }
 
 /* ---------- jury ---------- */
-const juryTurn=(j,section)=>({section,pre:[['j',j.q]],kind:'free',model:j.a(S.pres),note:j.tip,qi:JURY.indexOf(j)});
+const juryTurn=(j,section)=>({section,lang:j.lang,pre:[['j',j.q]],kind:'free',model:j.a(S.pres),note:j.tip,qi:JURY.indexOf(j)});
 function markSeen(stats,turns){turns.forEach((t,i)=>{if(t.qi!=null&&stats[i]!==undefined&&!S.seenQ.includes(t.qi))S.seenQ.push(t.qi);});save();}
 function scrJuryList(app){
   page(app,{title:'Jury',lead:'Les questions fréquentes de l\'oral. Structure conseillée : une réponse directe, un exemple concret, une phrase de conclusion.'});
   app.appendChild(button(`${I('shuffle')} Série aléatoire · 5 questions`,'primary block',jurySeries));
-  sect(app,'Toutes les questions');
-  list(app,JURY.map((j,i)=>({num:i+1,ok:S.seenQ.includes(i),t:j.q,s:j.tip,fn:()=>juryOne(i)})));
+  const r=j=>{const i=JURY.indexOf(j);return {num:i+1,ok:S.seenQ.includes(i),t:j.q,s:j.tip,fn:()=>juryOne(i)};};
+  sect(app,'Questions en français'); list(app,JURY_FR.map(r));
+  sect(app,'Questions en anglais'); list(app,JURY_EN.map(r));
 }
 
 function jurySeries(){
@@ -890,18 +964,20 @@ function juryOne(i){
 /* ---------- examen blanc ---------- */
 function scrExam(app){
   page(app,{title:'Examen blanc',lead:'Le déroulé complet de l\'oral, dans l\'ordre. Comptez une quinzaine de minutes. La pause respiration reste disponible à tout moment.'});
-  app.appendChild(h(`<div class="card"><ol class="m"><li>Entrée et salutation</li><li>Présentation</li><li>Mise en situation : le jury joue le client</li><li>Trois questions du jury</li><li>Conclusion</li></ol></div>`));
+  app.appendChild(h(`<div class="card"><ol class="m"><li>Entrée et salutation</li><li>Présentation</li><li>Mise en situation en français : réservation par téléphone</li><li>Mise en situation en anglais : phone booking</li><li>Trois questions du jury, dont une en anglais</li><li>Conclusion</li></ol></div>`));
   if(S.exams) app.appendChild(h(`<p class="small mut" style="margin:0 .2rem 1rem">Examens blancs réalisés : ${S.exams}</p>`));
   app.appendChild(button(`Commencer l'examen ${I('arrow')}`,'accent block',()=>{
-    const sc=pick(SCEN), qs=shuffle(JURY.slice(1,-1)).slice(0,3);
-    const sTurns=scenTurns(sc,4);
+    const fr=SCEN.find(s=>s.id==='abdo-fr'), en=SCEN.find(s=>s.id==='abdo-en');
+    const qs=[...shuffle(JURY_FR.slice(1,-1)).slice(0,2),pick(JURY_EN.slice(1))];
     const T=[
       {section:'1 · Entrée',pre:[['s','Vous entrez dans la salle.']],kind:'say',mode:'full',text:'Bonjour madame, bonjour monsieur.',label:'Saluez le jury'},
       {section:'2 · Présentation',pre:[['j','Présentez-vous.']],kind:'free',model:presText(S.pres),note:'nom, formation, stage, motivation, qualités.'},
-      {section:'3 · Mise en situation',pre:[['s',`Le jury joue le client. Scène : ${esc(sc.title.toLowerCase())}.`]],kind:'gate',label:'Commencer la scène'},
-      ...sTurns,
-      ...qs.map((j,i)=>juryTurn(j,i===0?'4 · Questions du jury':undefined)),
-      {section:'5 · Conclusion',pre:[['j',"Merci, c'est terminé."]],kind:'say',mode:'full',text:"Merci de m'avoir écouté. Au revoir, bonne journée.",label:'Concluez'}];
+      {section:'3 · Mise en situation en français',pre:[['s','Le jury joue le client : une réservation par téléphone.']],kind:'gate',label:'Commencer la scène'},
+      ...scenTurns(fr,4),
+      {section:'4 · Mise en situation en anglais',pre:[['s','Même scène, en anglais. Le jury joue le client.']],kind:'gate',label:'Commencer la scène'},
+      ...scenTurns(en,4),
+      ...qs.map((j,i)=>juryTurn(j,i===0?'5 · Questions du jury':undefined)),
+      {section:'6 · Conclusion',pre:[['j',"Merci, c'est terminé."]],kind:'say',mode:'full',text:"Merci de m'avoir écouté. Au revoir, bonne journée.",label:'Concluez'}];
     session({kicker:'Examen blanc',title:'Oral de réception',turns:T,onEnd:E=>{
       S.exams=(S.exams||0)+1; markSeen(E.stats,T.filter(t=>t.kind!=='gate'&&t.kind!=='listen')); save();
       endPanel(E,{title:'Examen blanc terminé',stats:E.stats,note:'Chaque passage rend le suivant plus familier.',actions:[['Accueil','',()=>go(scrHome)],['Refaire','primary',()=>go(scrExam,null,false)]]});
@@ -921,7 +997,7 @@ function scrCoach(app){
   <li><b>En cas de blocage</b> : pause respiration, puis une phrase utile, puis un niveau plus simple.</li>
   <li><b>Jouer le client soi-même</b> de temps en temps, à voix haute : c'est plus proche de l'examen.</li>
   <li><b>Jour J</b> : arriver tôt, trois respirations lentes. Si possible, demander à l'établissement un aménagement (temps, consignes répétées).</li></ol></div>`));
-  app.appendChild(h(`<div class="card"><div class="eyebrow" style="margin-bottom:.3rem">Données</div><p class="small mut">Les enregistrements restent sur le téléphone, le temps de la séance. Rien n'est envoyé, sauf si l'option « Repérage des mots-clés » est activée : le son passe alors par le service de reconnaissance de Google.</p></div>`));
+  app.appendChild(h(`<div class="card"><div class="eyebrow" style="margin-bottom:.3rem">Données</div><p class="small mut">Les enregistrements restent sur le téléphone, le temps de la séance. ${TRACK_URL?"Seule l'activité est envoyée au coach (date, exercice, nombre de prises, durée, % dans la zone), jamais le son ni le texte des réponses. Exception : avec":"Rien n'est envoyé, sauf avec"} l'option « Repérage des mots-clés », le son passe par le service de reconnaissance de Google.</p></div>`));
 }
 function scrSettings(app){
   page(app,{title:'Réglages'});
@@ -952,7 +1028,28 @@ document.querySelectorAll('#tabs button').forEach(b=>{const [ic,l]=TABL[b.datase
 $('#back').onclick=back; $('#breathBtn').onclick=openPause; $('#setBtn').onclick=()=>go(scrSettings); $('#unpause').onclick=closePause;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&PAUSED)closePause();});
 window.addEventListener('scroll',()=>$('#top').classList.toggle('sc',window.scrollY>40),{passive:true});
-go(scrHome);
+function start(){go(scrHome);track({type:'Ouverture de l\'application',module:'',title:''});}
+function gate(){
+  document.body.classList.add('insession');
+  const app=$('#app'); app.innerHTML='';
+  const c=h(`<div style="min-height:80vh;display:flex;flex-direction:column;justify-content:center;max-width:420px;margin:0 auto">
+    <div class="eyebrow">Oral de réception hôtelière</div><h1>${greet()} ${esc((S.pres&&S.pres.prenom)||'Abdo')}</h1>
+    <p class="lead">Entrez votre mot de passe pour commencer.</p>
+    <form autocomplete="off"><label class="f" for="pw">Mot de passe</label>
+    <div style="display:flex;gap:.5rem"><input class="f" id="pw" type="password" autocomplete="current-password" style="flex:1"><button type="button" class="btn" id="eye" aria-label="Afficher le mot de passe">${I('eye')}</button></div>
+    <p class="small" id="pwmsg" style="min-height:1.5em;margin-top:.5rem;color:var(--ink2)"></p>
+    <button class="btn primary block" type="submit">Entrer ${I('arrow')}</button></form>
+    <p class="small mut" style="margin-top:1rem">À entrer une seule fois sur ce téléphone.</p></div>`);
+  app.appendChild(c);
+  const pw=$('#pw',c); setTimeout(()=>pw.focus(),100);
+  $('#eye',c).onclick=()=>{pw.type=pw.type==='password'?'text':'password';};
+  $('form',c).onsubmit=async e=>{e.preventDefault();
+    const v=pw.value.trim().toLowerCase();
+    if(await sha('oral-abdo:'+v)===PASS_HASH){S.tok=await sha('oral-token:'+v);S.unlocked=PASS_HASH;save();document.body.classList.remove('insession');start();flush();}
+    else{$('#pwmsg',c).textContent='Ce n\'est pas le bon mot de passe. Réessayez.';pw.select();}
+  };
+}
+if(PASS_HASH&&S.unlocked!==PASS_HASH) gate(); else start();
 </script>
 </body>
 </html>
