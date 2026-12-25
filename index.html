@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f6f6f3">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Oral de réception</title>
 <style>
 :root{--bg:#f6f6f3;--sf:#fff;--ink:#16181d;--ink2:#474d5a;--mut:#7a808c;--line:#e6e6e1;--ac:#0e6b5c;--ac2:#e6f1ee;--ac3:#0b4f45;--band:#cfe7e0;--fs:17px;--r:18px}
@@ -188,7 +188,7 @@ canvas.pitch{display:block;width:100%;height:140px;background:#fafaf7;border:1px
 <script>
 'use strict';
 const KEY='oral-recep-v1';
-const S=Object.assign({zone:null,floor:-60,shift:0,rate:.95,recog:false,vC:'',vR:'',vJ:'',pres:null,done:{},exams:0,seenQ:[]},JSON.parse(localStorage.getItem(KEY)||'{}'));
+const S=Object.assign({zone:null,floor:-60,shift:0,width:'normal',rate:.95,recog:false,vC:'',vR:'',vJ:'',pres:null,done:{},exams:0,seenQ:[]},JSON.parse(localStorage.getItem(KEY)||'{}'));
 if(!Array.isArray(S.seenQ)) S.seenQ=[];
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 const $=(s,r=document)=>r.querySelector(s);
@@ -299,10 +299,14 @@ const AU={stream:null,ctx:null,an:null,buf:null,
   },
   level(){this.an.getFloatTimeDomainData(this.buf);let s=0;for(let i=0;i<this.buf.length;i++)s+=this.buf[i]*this.buf[i];return 10*Math.log10(s/this.buf.length+1e-12);}
 };
+/* The zone is built around his usual voice (m), measured exactly like the voice in the exercises: mean energy of the speech, never the peaks.
+   Ordinary speech moves by several dB, and the phone held at half the distance adds 6 dB: only a real whisper or a real shout must leave the zone. */
+const WIDTH={large:[12,16],normal:[9,12],fine:[6,8]};
+if(S.zone&&S.zone.m==null) S.zone={m:(S.zone.lo+S.zone.hi)/2+3};   // set-up made before 25/12/2026: it was the median, about 3 dB under the mean energy
+const energy=v=>10*Math.log10(v.reduce((a,L)=>a+10**(L/10),0)/v.length);
 function zone(){
-  const lo=(S.zone?S.zone.lo:-40)+S.shift, hi=(S.zone?S.zone.hi:-24)+S.shift;
-  const thr=S.zone?Math.max(S.floor+9,lo-16):-55;
-  return {lo,hi,thr};
+  const set=!!S.zone, m=(set?S.zone.m:-32)+S.shift, [d,u]=WIDTH[S.width]||WIDTH.normal;
+  return {set,lo:m-d,hi:m+u,thr:set?Math.min(m-10,Math.max(S.floor+9,m-22)):-55};
 }
 function detectPitch(buf,sr){
   const N=Math.min(1024,buf.length); let r1=0,r2=N-1;
@@ -320,7 +324,7 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 async function startTake(onFrame,opt={}){
   if(CUR_TAKE) await stopTake(CUR_TAKE);
   if(!await AU.init()) return null;
-  const t={chunks:[],st:{speech:0,ok:0,lo:0,hi:0,total:0},tr:'',sm:-90,pitches:[],levels:[],t0:performance.now(),active:true};
+  const t={chunks:[],st:{speech:0,ok:0,lo:0,hi:0,total:0,set:!!S.zone},tr:'',sm:-90,pw:0,heard:0,pitches:[],levels:[],t0:performance.now(),active:true};
   if(opt.rec!==false){try{t.mr=new MediaRecorder(AU.stream);t.mr.ondataavailable=e=>{if(e.data.size)t.chunks.push(e.data);};t.mr.start();}catch(e){t.mr=null;}}
   if(opt.recog!==false&&S.recog&&SR){
     try{const r=new SR();r.lang=CUR_L==='en'?'en-GB':'fr-FR';r.continuous=true;r.interimResults=false;
@@ -331,9 +335,9 @@ async function startTake(onFrame,opt={}){
   const loop=()=>{
     if(!t.active) return;
     const L=AU.level(), z=zone();
-    t.sm = L>t.sm ? .5*t.sm+.5*L : .85*t.sm+.15*L;
-    const sp=L>z.thr; t.st.total++;
-    if(sp){t.st.speech++; if(t.sm<z.lo)t.st.lo++; else if(t.sm>z.hi)t.st.hi++; else t.st.ok++;}
+    const now=performance.now(), dt=Math.min(100,now-(t.last||now)), sp=L>z.thr; t.last=now; t.st.total++;
+    if(sp){t.heard+=dt; const k=1-Math.exp(-dt/Math.min(700,Math.max(60,t.heard))); t.pw+=k*(10**(L/10)-t.pw); t.sm=10*Math.log10(t.pw+1e-12);}   // mean energy over about 0.7 s of speech
+    if(sp&&t.heard>400){t.st.speech++; if(t.sm<z.lo)t.st.lo++; else if(t.sm>z.hi)t.st.hi++; else t.st.ok++;}
     if(opt.levels) t.levels.push(L);
     if(opt.pitch&&(n++%2===0)&&sp){const f=detectPitch(AU.buf,AU.ctx.sampleRate); if(f>0) t.pitches.push([performance.now()-t.t0,f]);}
     if(onFrame) onFrame(t.sm,sp,t,L);
@@ -361,17 +365,17 @@ function playUrl(u){if(PLAYER){PLAYER.pause();} if(u){PLAYER=new Audio(u);PLAYER
 /* ---------- mesure et retours (formulés comme des conseils, jamais comme un défaut) ---------- */
 const pos=db=>Math.max(0,Math.min(100,(db+70)/65*100));
 const pct=(st,k)=>st&&st.speech?Math.round(100*st[k]/st.speech):0;
-function avgOk(list){const v=list.filter(s=>s&&s.speech>=15).map(s=>pct(s,'ok'));return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null;}
+function avgOk(list){const v=list.filter(s=>s&&s.set&&s.speech>=15).map(s=>pct(s,'ok'));return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null;}
 function makeTrack(){
   const z=zone(),a=pos(z.lo),b=pos(z.hi);
-  const m=h(`<div class="trk"><div class="tbar"><span class="band" style="left:${a}%;width:${b-a}%"></span><span class="tdot" style="left:0%"></span></div><div class="tcap">À vous</div></div>`);
+  const m=h(`<div class="trk"><div class="tbar">${z.set?`<span class="band" style="left:${a}%;width:${b-a}%"></span>`:''}<span class="tdot" style="left:0%"></span></div><div class="tcap">À vous</div></div>`);
   const dot=$('.tdot',m),cap=$('.tcap',m); let cur='',cand='',since=0;
   m.update=(sm,sp)=>{
     dot.style.left=pos(sm)+'%';
-    const k=!sp?'idle':sm<z.lo?'lo':sm>z.hi?'hi':'ok';
+    const k=!sp?'idle':!z.set?'on':sm<z.lo?'lo':sm>z.hi?'hi':'ok';
     dot.classList.toggle('in',k==='ok');
     const now=performance.now(); if(k!==cand){cand=k;since=now;}
-    if(cand!==cur&&now-since>(cand==='idle'?700:300)){cur=cand;cap.textContent={idle:'À vous',lo:'Un peu plus de projection',ok:'Dans la zone',hi:'Vous pouvez relâcher'}[cur];}
+    if(cand!==cur&&now-since>({idle:900,ok:200,on:200}[cand]||1200)){cur=cand;cap.textContent={idle:'À vous',on:'Micro actif',lo:'Un peu plus de projection',ok:'Dans la zone',hi:'Vous pouvez relâcher'}[cur];}
   };
   return m;
 }
@@ -379,7 +383,8 @@ function resText(st){
   if(!st) return 'C\'est noté.';
   if(st.speech<15) return 'Le micro a peu capté. Rapprochez un peu le téléphone, puis refaites la prise.';
   const ok=pct(st,'ok'),lo=pct(st,'lo'),hi=pct(st,'hi');
-  if(ok>=70) return `<b>Prise enregistrée.</b> Projection régulière : ${ok} % dans la zone.`;
+  if(!st.set) return '<b>Prise enregistrée.</b> Pour afficher la zone, faites le réglage du micro (onglet Voix, une minute).';
+  if(lo<30&&hi<30) return `<b>Prise enregistrée.</b> Projection régulière : ${ok} % dans la zone.`;
   if(lo>=hi) return `<b>Prise enregistrée.</b> ${ok} % dans la zone. Pour la suivante : un peu plus de projection, comme pour un client à deux mètres.`;
   return `<b>Prise enregistrée.</b> ${ok} % dans la zone. Pour la suivante : relâchez un peu, le client est proche.`;
 }
@@ -700,7 +705,7 @@ function session(o){
         if(!tr) kw=`<div class="small mut" style="margin-top:.4rem">Mots non reconnus${t.recErr==='network'?' (connexion)':''}.</div>`;
         else if(keys.length){const nt=norm(tr);kw=`<div class="chips">${keys.map(x=>{const ok=nt.includes(norm(x));return `<span class="chip ${ok?'hit':''}">${ok?'✓ ':''}${esc(x)}</span>`;}).join('')}</div>`;}
         else kw=`<div class="small mut" style="margin-top:.4rem">« ${esc(tr)} »</div>`;}
-      D.innerHTML=`<div class="res"><div class="rt">${resText(st)}</div>${st&&st.speech>=15?`<div class="rbar"><i style="width:${pct(st,'ok')}%"></i></div>`:''}${kw}</div>
+      D.innerHTML=`<div class="res"><div class="rt">${resText(st)}</div>${st&&st.set&&st.speech>=15?`<div class="rbar"><i style="width:${pct(st,'ok')}%"></i></div>`:''}${kw}</div>
         <div class="dacts"><button class="btn" data-a="play">${I('play')}Écouter</button><button class="btn" data-a="redo">${I('redo')}Refaire</button><button class="btn primary" data-a="next">Continuer</button></div>`;
       const pl=$('[data-a=play]',D); pl.disabled=!(t&&t.url); pl.onclick=()=>playUrl(t.url);
       $('[data-a=redo]',D).onclick=()=>{playUrl(null);idle();};
@@ -763,13 +768,14 @@ function scrVoix(app){
     {ic:'wave',t:'Intonation',s:'Monter pour une question, descendre pour conclure.',fn:()=>go(scrMelo)},
     {ic:'pausebars',t:'Rythme et pauses',s:'Respirer entre les groupes de mots.',fn:()=>go(scrRythme)}]);
 }
+let LIVE=null;   // the last free try: « C'était ma voix habituelle » centres the zone on it
 function liveCard(app,{title,text}){
   const c=h(`<div class="card"><h2 style="font-size:1.05rem">${esc(title)}</h2>${text?`<p class="mut small" style="margin-top:.3rem">${text}</p>`:''}<div class="live hidden"></div><div class="btns"></div></div>`); app.appendChild(c);
   let on=false; const b=button(`${I('mic')} Activer le micro`,'accent',async()=>{
     const live=$('.live',c);
     if(on){on=false;await stopTake(CUR_TAKE);live.classList.add('hidden');b.innerHTML=`${I('mic')} Activer le micro`;b.className='btn accent';return;}
     const m=makeTrack(); live.innerHTML=''; live.appendChild(m); live.classList.remove('hidden');
-    const t=await startTake((sm,sp)=>m.update(sm,sp),{rec:false,recog:false});
+    const t=await startTake((sm,sp)=>m.update(sm,sp),{rec:false,recog:false,levels:true}); LIVE=t||LIVE;
     if(!t){live.innerHTML='<p class="small mut">Micro indisponible : autorisez-le dans Chrome.</p>';return;}
     on=true; b.innerHTML=`${I('stop')} Arrêter`; b.className='btn primary';
   });
@@ -789,7 +795,7 @@ function scrCalib(app){
   const c1=st(1,'Le silence de la pièce','Restez silencieux trois secondes.'); app.appendChild(c1);
   const c2=st(2,'Votre voix de comptoir','Lisez cette phrase comme pour un client devant vous.'); app.appendChild(c2);
   $('.x',c2).appendChild(h(`<p class="phrase">Bonjour, bienvenue à l'hôtel Atlas. Comment puis-je vous aider ?</p>`));
-  const c3=st(3,'Vérification','Parlez librement : le repère doit rester dans la zone verte. Ajustez si besoin.'); app.appendChild(c3); if(!S.zone) c3.classList.add('hidden');
+  const c3=st(3,'Vérification','Parlez comme d\'habitude : le repère doit rester dans la zone verte. Sinon, touchez « C\'était ma voix habituelle » : la zone se place sur votre voix.'); app.appendChild(c3); if(!S.zone) c3.classList.add('hidden');
   const ok=c=>$('.no',c).classList.add('ok');
   if(S.floor>-60) ok(c1); if(S.zone) ok(c2);
   $('.btns',c1).appendChild(button('Mesurer (3 s)','accent',async e=>{
@@ -804,12 +810,21 @@ function scrCalib(app){
     const o=$('.o',c2); if(!t){o.textContent='Micro indisponible : autorisez-le dans Chrome.';return;}
     const v=t.levels.filter(L=>L>S.floor+9).sort((a,b)=>a-b);
     if(v.length<30){o.textContent='Trop peu de son capté. Faites l\'étape 1, puis relisez la phrase un peu plus près.';return;}
-    const M=v[Math.floor(v.length*.55)]; S.zone={lo:M-6,hi:M+6}; S.shift=0; save();
-    o.textContent='Réglage enregistré.'; track({type:'Réglage du micro',module:'Voix',title:'Réglage'}); ok(c2); c3.classList.remove('hidden'); paintAdj();
+    S.zone={m:energy(v)}; S.shift=0; save();
+    o.textContent='Réglage enregistré.'; track({type:'Réglage du micro',module:'Voix',title:'Réglage'}); ok(c2); c3.classList.remove('hidden'); again();
   }));
   const lc=h('<div></div>'); $('.x',c3).appendChild(lc);
   const adj=h(`<div style="margin-top:1rem"><div class="small mut" style="margin-bottom:.4rem">Ajustement de la zone</div><div class="seg"></div><p class="small mut" style="margin-top:.5rem">Pour l'examen, la salle est plus grande : un cran au-dessus peut aider.</p></div>`); $('.x',c3).appendChild(adj);
-  const paintAdj=()=>{const s=$('.seg',adj);s.innerHTML='';[[-4,'−2'],[-2,'−1'],[0,'Réglage'],[2,'+1'],[4,'+2']].forEach(([v,l])=>{const b=h(`<button class="${S.shift===v?'on':''}">${l}</button>`);b.onclick=()=>{S.shift=v;save();paintAdj();lc.innerHTML='';liveCard(lc,{title:'Essai'});};s.appendChild(b);});};
+  const again=()=>{paintAdj();lc.innerHTML='';liveCard(lc,{title:'Essai'});};
+  const seg=(el,list,cur,set)=>{el.innerHTML='';list.forEach(([v,l])=>{const b=h(`<button class="${cur===v?'on':''}">${l}</button>`);b.onclick=async()=>{await stopTake(CUR_TAKE);set(v);save();again();};el.appendChild(b);});};
+  const me=h('<div style="margin:.8rem 0"><div class="btns"></div><p class="small mut" style="margin-top:.4rem"></p></div>'); adj.before(me);
+  $('.btns',me).appendChild(button("C'était ma voix habituelle",'',async()=>{
+    const o=$('p',me), v=LIVE?LIVE.levels.filter(L=>L>S.floor+9):[]; await stopTake(CUR_TAKE);
+    if(v.length<60){o.textContent="Activez le micro, parlez quelques secondes, puis touchez ce bouton.";return;}
+    S.zone={m:energy(v)}; S.shift=0; LIVE=null; save(); again(); o.textContent='La zone est placée sur votre voix.';
+  }));
+  const wid=h('<div style="margin-top:1rem"><div class="small mut" style="margin-bottom:.4rem">Largeur de la zone</div><div class="seg"></div></div>'); adj.after(wid);
+  const paintAdj=()=>{seg($('.seg',adj),[[-4,'−2'],[-2,'−1'],[0,'Réglage'],[2,'+1'],[4,'+2']],S.shift,v=>{S.shift=v;});seg($('.seg',wid),[['large','Large'],['normal','Normale'],['fine','Précise']],S.width,v=>{S.width=v;});};
   paintAdj(); liveCard(lc,{title:'Essai'});
 }
 function scrProj(app){
